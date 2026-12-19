@@ -51,8 +51,9 @@ Actions → "Inner Circle Society daily video" → Run workflow →
 `config.yaml`: publish time, video length, voice, the search phrases used to find topics, the content pillars,
 the Vorall pitch and limits. Edit on GitHub (pencil icon → Commit).
 
-## YouTube API quota
-One day costs about 3,700 units of the 10,000 daily quota: 4 topic searches (~400), the video + Short uploads (~3,200)
-and comment replies (50 each). The quota belongs to the Google Cloud project of the OAuth client, so engines that
-share a client also share it. If uploads start failing with `quotaExceeded`, give this engine its own project or
-request more quota.
+## YouTube API limits
+All the bots on the "DFZ Engine" Google Cloud project share its YouTube limits, which Google now counts
+separately: **100 video uploads a day**, **100 searches a day**, and 10,000 other requests a day.
+Uploads are far from the limit. Searches are the one to watch: this bot uses 4 a day to find topics
+(`topics.searches_per_run`), and the content factory also searches. If topic searches start failing,
+lower `searches_per_run`; the bot still picks a topic without them.
