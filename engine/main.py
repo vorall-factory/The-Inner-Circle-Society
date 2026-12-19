@@ -127,6 +127,20 @@ def check(cfg: dict, model: str) -> int:
     step("YouTube login", yt)
     step("YouTube topic search", yt_search)
     step("Google Drive", drive)
+
+    def playlist():
+        d = google_io.Drive()
+        folder = d.ensure_folder(cfg["drive_folder"], "root")
+        state = d.read_json(folder, "state.json", {"history": []})
+        olds = [v for k, v in state.items() if k.startswith("playlist::")] + ([state["playlist"]] if state.get("playlist") else [])
+        pl, leftover = google_io.YouTube(YT_SECRET).channel_playlist(olds)
+        for k in [k for k in state if k.startswith("playlist::")]:
+            state.pop(k)
+        state["playlist"] = pl
+        d.write_json(folder, "state.json", state)
+        return f"playlist named after the channel ready" + (f" (older ones still there: {leftover})" if leftover else "")
+
+    step("Channel playlist", playlist)
     step("Gemini", gemini)
     ok = all(r[0] for r in results)
 
@@ -233,12 +247,16 @@ def run(args) -> int:
         except Exception as e:
             report.append(f"<p>⚠️ Thumbnail not set ({e}). Phone-verify the channel in YouTube Studio to allow custom thumbnails.</p>")
         try:
-            pl_key = f"playlist::{topic.get('pillar', 'All')}"
-            pl = state.get(pl_key) or yt.ensure_playlist(f"{topic.get('pillar', 'Videos')} | The Inner Circle Society",
-                                                         f"Every Inner Circle Society video about {topic.get('pillar', 'this')}.")
-            state[pl_key] = pl
+            olds = [v for k, v in state.items() if k.startswith("playlist::")]
+            pl, leftover = yt.channel_playlist(olds + ([state["playlist"]] if state.get("playlist") else []))
+            for k in [k for k in state if k.startswith("playlist::")]:
+                state.pop(k)
+            state["playlist"] = pl
             yt.add_to_playlist(vid, pl)
             write("state.json", state)
+            if leftover:
+                report.append(f"<p>ℹ️ Older playlists the bot made are still on the channel: {', '.join(leftover)}. "
+                              "New videos now go only into the playlist named after the channel.</p>")
         except Exception as e:
             report.append(f"<p>⚠️ Playlist step skipped ({e}).</p>")
         if short_err is None and os.path.exists(smp4):
