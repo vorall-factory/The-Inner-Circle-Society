@@ -35,8 +35,9 @@ def _pipe():
 
 def clean(text: str) -> str:
     """Text as it should be spoken: no emoji, URLs said the way people say them."""
-    t = re.sub(r"https?://(www\.)?", "", text)
-    t = t.replace("voralltech.com", "vorall tech dot com").replace("Voralltech", "Vorall Tech")
+    t = re.sub(r"(https?://)?(www\.)?(?=voralltech)", "", text)
+    t = re.sub(r"https?://(www\.)?", "", t)
+    t = re.sub(r"voralltech\.com/?", "vorall tech dot com", t).replace("Voralltech", "Vorall Tech")
     t = t.replace("AGI", "A.G.I.").replace("ASI", "A.S.I.").replace("UBI", "U.B.I.")
     t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)
     return re.sub(r"\s+", " ", t).strip()

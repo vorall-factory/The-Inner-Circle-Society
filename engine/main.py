@@ -70,12 +70,12 @@ def description(script: dict, cfg: dict, built: dict) -> str:
 
 
 def yt_tags(raw: list, cfg: dict) -> list[str]:
-    base = ["the inner circle society", "future of work", "make money", "ai", "financial freedom"]
+    base = ["the inner circle society"]          # only the channel name: every other tag comes from the topic
     out, total = [], 0
     for t in list(raw) + base:
         t = str(t).replace("<", "").replace(">", "").replace("#", "").replace(",", " ").strip()
         cost = len(t) + (2 if " " in t else 0) + 1
-        if t and t.lower() not in {x.lower() for x in out} and total + cost <= 480:
+        if t and t.lower() not in {x.lower() for x in out} and total + cost <= 490:
             out.append(t)
             total += cost
     return out

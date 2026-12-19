@@ -13,9 +13,9 @@ channel:
     - "Build your idea: turning an idea into an app, a product or a business, creators and builders"
 
 vorall:
-  name: "Vorall Technologies"
-  url: "https://voralltech.com"
-  pitch: "Got an idea for an app, a website or software? Vorall Technologies can bring it to life."
+  name: "Vorall Technologies Inc"
+  url: "https://www.voralltech.com/"
+  pitch: "Got an idea for an app, a website or software? Vorall Technologies Inc can bring it to life."
   max_in_video_per_week: 3        # spoken mention inside the video, only when the topic fits
   description_footer: true        # one short line at the end of every description
 

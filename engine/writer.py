@@ -60,7 +60,9 @@ ALSO WRITE
 - youtube.description: 3 short paragraphs. Line 1 = a hook that repeats the main keyword naturally (it shows in search).
   Then what the viewer will learn, then a question to comment on. No links (they're added separately).
 - youtube.hashtags: 3-5 hashtags, the first being the most searched one for this topic.
-- youtube.tags: 15-25 search phrases people type on YouTube for this topic (lowercase, no #).
+- youtube.tags: 30-40 search phrases people type on YouTube to find exactly this topic (lowercase, no #).
+  Strictly about this video: no random, generic or unrelated words, no other creators' names.
+- youtube.hashtags must also be strictly about this video's topic.
 
 Return JSON:
 {{"title": "...", "sections": [{{"heading": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...",
@@ -171,7 +173,7 @@ def normalise(script: dict) -> dict:
     yt = script.get("youtube") or {}
     script["youtube"] = {"description": txt(yt.get("description"), 3500),
                          "hashtags": [h for h in (hashtag(x) for x in (yt.get("hashtags") or [])) if h][:5],
-                         "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:30]}
+                         "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:45]}
     script["title"] = txt(script.get("title"), 100) or "The Inner Circle Society"
     return script
 
