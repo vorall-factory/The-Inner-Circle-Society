@@ -1,0 +1,68 @@
+# The Inner Circle Society engine - settings (edit on GitHub: pencil icon, then Commit)
+channel:
+  name: "The Inner Circle Society"
+  hashtag: "#TheInnerCircleSociety"
+  # The channel's content pillars. The bot rotates between them so the channel stays balanced.
+  pillars:
+    - "AI and the future of work: which jobs change, which skills matter, how to stay ahead"
+    - "AGI, ASI and what's coming: where artificial intelligence is heading and what it means for normal people"
+    - "UBI and the economy of tomorrow: universal basic income, automation, the end of the old career path"
+    - "New ways people are making money right now: side hustles, online business, skills, AI-powered income"
+    - "Questioning yourself: mindset, habits, the stories we tell ourselves, why most people stay stuck"
+    - "Real wealth is freedom: time freedom, location freedom, working from anywhere, owning your schedule"
+    - "Build your idea: turning an idea into an app, a product or a business, creators and builders"
+
+vorall:
+  name: "Vorall Technologies"
+  url: "https://voralltech.com"
+  pitch: "Got an idea for an app, a website or software? Vorall Technologies can bring it to life."
+  max_in_video_per_week: 3        # spoken mention inside the video, only when the topic fits
+  description_footer: true        # one short line at the end of every description
+
+topics:
+  min_views: 100000               # only learn from videos with at least this many views
+  lookback_days: 120              # ... published in the last N days
+  searches_per_run: 4             # each search costs ~101 YouTube quota units
+  queries:
+    - "will AI take my job"
+    - "jobs AI will replace"
+    - "AGI explained"
+    - "artificial superintelligence future"
+    - "universal basic income AI"
+    - "future of work 2026"
+    - "new ways to make money"
+    - "make money with AI"
+    - "side hustle ideas 2026"
+    - "passive income ideas"
+    - "quit your 9 to 5"
+    - "financial freedom mindset"
+    - "time freedom location independence"
+    - "work from anywhere"
+    - "why most people stay broke"
+    - "questions to ask yourself"
+    - "the world in 2030"
+    - "middle class disappearing"
+    - "high income skills"
+    - "one person business"
+    - "how to turn an idea into a business"
+    - "the real meaning of wealth"
+    - "AI agents explained"
+    - "the end of the 9 to 5"
+
+schedule:
+  timezone: "America/New_York"
+  days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+  publish_time: "05:00"           # 5 AM New York (made the evening before)
+  minutes: 9                      # target video length (8-10 min)
+  short_delay_hours: 2            # vertical Short goes up this long after the video
+  min_review_hours: 0.5
+
+voice: "am_fenrir"                # Kokoro voice "Fenrir"
+voice_speed: 1.0
+gemini_model: "gemini-flash-latest"
+alert_email: "jimmy@voralltech.com"
+drive_folder: "The Inner Circle Society"   # created in My Drive: state, drafts, comments memory
+fps: 24
+comments:
+  max_per_run: 60
+  backlog_months: 6
