@@ -50,7 +50,7 @@ topics:
     - "AI agents explained"
     - "the end of the 9 to 5"
 
-schedule:
+schedule:   # OWNER RULE: new video EVERY DAY, 7 days a week, 5:00 AM New York - locked in engine/main.py
   timezone: "America/New_York"
   days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   publish_time: "05:00"           # 5 AM New York (made the evening before)
