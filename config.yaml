@@ -62,6 +62,9 @@ schedule:   # OWNER RULE: new video EVERY DAY, 7 days a week, 5:00 AM New York -
 
 voice: "am_fenrir"                # Kokoro voice "Fenrir"
 voice_speed: 1.0
+# OWNER RULE - ADS & MID-ROLLS: the bot does NOT handle monetization, ads or mid-roll ads, and never tries to
+# (YouTube's upload API can't set them). The owner sets them manually in YouTube Studio when needed
+# (Settings > Upload defaults > Monetization, or per video). Nothing for the bot to do here.
 gemini_model: "gemini-flash-latest"
 alert_email: "jimmy@voralltech.com"
 drive_folder: "The Inner Circle Society"   # created in My Drive: state, drafts, comments memory
