@@ -46,6 +46,28 @@ Return JSON:
 PILLAR_SHORT = ["AI & work", "AGI/ASI", "UBI & economy", "New money", "Question yourself", "Freedom", "Build your idea"]
 
 
+_PILLAR_WORDS = [("AGI/ASI", ["agi", "asi", "superintelligence", "general intelligence"]),
+                 ("UBI & economy", ["ubi", "basic income", "economy", "recession", "inflation"]),
+                 ("Build your idea", ["build", "idea", "app", "startup", "creator", "product"]),
+                 ("Freedom", ["freedom", "anywhere", "location", "remote", "time"]),
+                 ("Question yourself", ["question", "mindset", "yourself", "habit", "stuck", "self"]),
+                 ("New money", ["money", "income", "hustle", "earn", "business", "side"]),
+                 ("AI & work", ["ai", "job", "work", "career", "automation", "skill"])]
+
+
+def pillar_name(raw: str) -> str:
+    """Gemini's pillar text -> one of the 7 fixed names (keeps playlists and balance counts clean)."""
+    r = str(raw or "").strip()
+    for p in PILLAR_SHORT:
+        if r.lower() == p.lower():
+            return p
+    low = r.lower()
+    for name, words in _PILLAR_WORDS:
+        if any(w in low.replace("&", " ").split() or w in low for w in words):
+            return name
+    return "AI & work"
+
+
 def gather(yt, cfg: dict, run_n: int) -> list[dict]:
     tc = cfg["topics"]
     qs = tc["queries"]
@@ -82,6 +104,7 @@ def choose(cfg: dict, history: list[dict], popular: list[dict], model: str) -> d
                             vorall=cfg["vorall"]["name"], pitch=cfg["vorall"]["pitch"]), model, temperature=1.0)
     if not isinstance(out, dict) or not out.get("topic"):
         raise RuntimeError("Gemini did not choose a topic")
+    out["pillar"] = pillar_name(out.get("pillar"))
     out["popular_examples"] = [{"title": v["title"], "views": v["views"], "id": v["id"]}
                                for v in popular if v["id"] in set(out.get("inspired_by") or [])][:5]
     print(f"[topics] today: {out['topic']}  [{out.get('pillar')}]  vorall_fit={out.get('vorall_fit')}")

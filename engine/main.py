@@ -63,7 +63,10 @@ def description(script: dict, cfg: dict, built: dict) -> str:
         parts.append(f"Have an idea you want to build? {v['name']} turns ideas into apps, websites and software: {v['url']}")
     tags = [h for h in yt["hashtags"] if h.lower() != cfg["channel"]["hashtag"].lower()][:3] + [cfg["channel"]["hashtag"]]
     parts.append(" ".join(tags))
-    return "\n\n".join(p for p in parts if p)[:4900]
+    text = "\n\n".join(p for p in parts if p).replace("<", "").replace(">", "")
+    if len(text) > 4900:                       # keep the hashtags line: trim the AI's paragraphs instead
+        text = text[: 4900 - len(parts[-1]) - 2].rsplit("\n", 1)[0] + "\n\n" + parts[-1]
+    return text
 
 
 def yt_tags(raw: list, cfg: dict) -> list[str]:
@@ -173,6 +176,9 @@ def run(args) -> int:
         script = writer.write(topic, cfg, model, vorall_allowed(cfg, history))
         write(f"draft_{day}.json", script)        # saved: a retry or the real run reuses this exact video
     else:
+        topic = script.get("topic")
+        script = writer.normalise(script)       # re-check drafts saved by older versions of the bot
+        script["topic"] = topic or {}
         print(f"[engine] using the saved draft: \"{script['title']}\"")
 
     work = tempfile.mkdtemp(prefix="ics_")
@@ -205,7 +211,14 @@ def run(args) -> int:
         if args.publish_now or slot < ready:
             slot = ready
         pub = slot.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        vid = yt.upload(mp4, meta, pub, category_id=CATEGORY)
+        try:
+            vid = yt.upload(mp4, meta, pub, category_id=CATEGORY)
+        except Exception as e:
+            if "quota" in str(e).lower():
+                raise RuntimeError("YouTube's daily upload quota is used up (it is shared by every bot on the same "
+                                   "Google Cloud project). The video was made but not uploaded; the retry run or "
+                                   "tomorrow's run will try again with the same saved draft.") from e
+            raise
         topic = script.get("topic", {})
         history.append({"slot_day": day, "video_id": vid, "title": title, "topic": topic.get("topic", ""),
                         "pillar": topic.get("pillar", ""), "vorall_mention": bool(script.get("vorall_mention")),

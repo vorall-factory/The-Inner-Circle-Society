@@ -52,6 +52,7 @@ RULES
 
 ALSO WRITE
 - title: max 65 characters, curiosity + clear benefit, honest (no fake claims), no ALL CAPS words except AI/AGI/UBI/ASI.
+- Never use emoji or the characters < and > anywhere (the font can't draw emoji; YouTube rejects < >).
 - thumbnail: 2-5 huge words (different from the title, provoking), the word(s) to underline, and the best kind.
 - short: a stand-alone 40-55 second vertical Short on the same idea (95-125 words in 5-8 scenes), with its own hook
   in the first sentence, ending with a line that makes people want the full video. Same scene fields (layout ignored).
@@ -80,6 +81,41 @@ VORALL_NO = """
 Do NOT mention Vorall Technologies or any company or product promotion in the narration. Set vorall_mention to false."""
 
 
+_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+
+
+def txt(v, limit: int | None = None) -> str:
+    """Plain, safe text: no emoji (the font can't draw them), no < > (YouTube rejects them), no stray spaces."""
+    t = _EMOJI.sub("", str(v or ""))
+    t = re.sub(r"</?[A-Za-z][^<>]*>", "", t)              # stray HTML tags: drop them
+    t = re.sub(r"\s*>\s*", " over ", t)                  # "Freedom > Money" -> "Freedom over Money"
+    t = re.sub(r"\s*<\s*", " under ", t)
+    t = re.sub(r"[\x00-\x08\x0b-\x1f]", "", t)
+    t = re.sub(r"[ \t]+", " ", t).strip()
+    return t[:limit].strip() if limit else t
+
+
+def hashtag(h) -> str:
+    """'#future of work' -> '#futureofwork' (YouTube hashtags can't hold spaces or symbols)."""
+    core = re.sub(r"[^0-9A-Za-z]", "", str(h or ""))
+    return "#" + core if core and not core.isdigit() else ""
+
+
+def _params(kind: str, p) -> dict:
+    p = p if isinstance(p, dict) else {}
+    out = {}
+    if kind == "crossroads":
+        labels = p.get("labels")
+        if isinstance(labels, str):
+            labels = re.split(r"[,/|]+", labels)
+        labels = [re.sub(r"[^A-Za-z0-9 $%-]", "", str(x)).strip().upper()[:8] for x in (labels or [])]
+        labels = [x for x in labels if x][:2]
+        out["labels"] = labels if len(labels) == 2 else ["NEW", "OLD"]
+    if kind == "calendar":
+        out["tired"] = bool(p.get("tired"))
+    return out
+
+
 def _clean_scene(s: dict, prev_kind: str | None, vertical: bool = False) -> dict:
     kind = str(s.get("kind") or "").strip().lower().replace(" ", "_").replace("-", "_")
     layout = str(s.get("layout") or "split").lower()
@@ -89,16 +125,16 @@ def _clean_scene(s: dict, prev_kind: str | None, vertical: bool = False) -> dict
         kind = ""
     elif kind not in SCENES:
         kind = "thinking" if prev_kind != "thinking" else "lightbulb"
-    cap = re.sub(r"\s+", " ", str(s.get("caption") or "")).strip()
-    narr = re.sub(r"\s+", " ", str(s.get("narration") or "")).strip()
+    cap = txt(re.sub(r"\s+", " ", str(s.get("caption") or "")))
+    narr = txt(re.sub(r"\s+", " ", str(s.get("narration") or "")))
     if not cap:
         cap = " ".join(narr.split()[:9])
     if len(cap.split()) > 14:
         cap = " ".join(cap.split()[:14])
-    ul = str(s.get("underline") or "").strip()
+    ul = txt(s.get("underline"))
     if ul and ul.lower() not in cap.lower():
         ul = ""
-    params = s.get("params") if isinstance(s.get("params"), dict) else {}
+    params = _params(kind, s.get("params"))
     return {"narration": narr, "caption": cap, "underline": ul, "kind": kind, "params": params,
             "move": bool(s.get("move")), "layout": layout}
 
@@ -115,7 +151,7 @@ def normalise(script: dict) -> dict:
             prev = c["kind"]
             scenes.append(c)
         if scenes:
-            secs.append({"heading": str(sec.get("heading") or "").strip() or "Part", "scenes": scenes})
+            secs.append({"heading": txt(sec.get("heading"), 60) or "Part", "scenes": scenes})
     script["sections"] = secs
     sh = script.get("short") or {}
     sscenes, prev = [], None
@@ -126,18 +162,22 @@ def normalise(script: dict) -> dict:
                 c["kind"] = "lightbulb"
             prev = c["kind"]
             sscenes.append(c)
-    script["short"] = {"title": str(sh.get("title") or script.get("title", ""))[:90], "scenes": sscenes}
+    script["short"] = {"title": txt(sh.get("title") or script.get("title", ""), 88), "scenes": sscenes}
     th = script.get("thumbnail") or {}
     tk = str(th.get("kind") or "").strip()
-    script["thumbnail"] = {"text": str(th.get("text") or script.get("title", ""))[:40],
-                           "underline": str(th.get("underline") or ""),
+    script["thumbnail"] = {"text": txt(th.get("text") or script.get("title", ""), 40),
+                           "underline": txt(th.get("underline")),
                            "kind": tk if tk in SCENES else "thinking"}
     yt = script.get("youtube") or {}
-    script["youtube"] = {"description": str(yt.get("description") or ""),
-                         "hashtags": [h if str(h).startswith("#") else "#" + str(h) for h in (yt.get("hashtags") or [])][:5],
-                         "tags": [str(t) for t in (yt.get("tags") or [])][:30]}
-    script["title"] = str(script.get("title") or "Untitled")[:100]
+    script["youtube"] = {"description": txt(yt.get("description"), 3500),
+                         "hashtags": [h for h in (hashtag(x) for x in (yt.get("hashtags") or [])) if h][:5],
+                         "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:30]}
+    script["title"] = txt(script.get("title"), 100) or "The Inner Circle Society"
     return script
+
+
+def scenes_count(script: dict) -> int:
+    return sum(len(sec["scenes"]) for sec in script["sections"])
 
 
 def words(script: dict) -> int:
@@ -152,7 +192,7 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
     use_vorall = vorall_allowed and bool(topic.get("vorall_fit"))
     prompt = PROMPT.format(channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
                            pillar=topic.get("pillar", ""), question=topic.get("audience_question", ""), examples=ex,
-                           minutes=minutes, words_lo=int(minutes * wpm * 0.92), words_hi=int(minutes * wpm * 1.08),
+                           minutes=minutes, words_lo=int(minutes * wpm * 1.0), words_hi=int(minutes * wpm * 1.12),
                            scenes_lo=int(minutes * 6), scenes_hi=int(minutes * 7.5), kinds=kinds,
                            vorall_rule=VORALL_YES if use_vorall else VORALL_NO)
     best = None
@@ -164,15 +204,19 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
         n = words(sc)
         print(f"[writer] draft {attempt + 1}: \"{sc['title']}\" - {n} words, "
               f"{sum(len(s['scenes']) for s in sc['sections'])} scenes, short {len(sc['short']['scenes'])} scenes")
+        if scenes_count(sc) < 25:                      # too thin to be a real 8-10 minute video
+            continue
         if best is None or abs(n - minutes * wpm) < abs(words(best) - minutes * wpm):
             best = sc
-        if minutes * wpm * 0.8 <= n <= minutes * wpm * 1.25 and len(sc["short"]["scenes"]) >= 3:
+        if minutes * wpm * 0.88 <= n <= minutes * wpm * 1.3 and len(sc["short"]["scenes"]) >= 3:
             break
     if not best:
-        raise RuntimeError("Gemini did not write a script")
+        raise RuntimeError("Gemini did not write a usable script (3 tries)")
     best["vorall_mention"] = bool(best.get("vorall_mention")) and use_vorall
     if not use_vorall:                                   # belt and braces: no stray promotion
         for sec in best["sections"]:
             sec["scenes"] = [s for s in sec["scenes"] if "vorall" not in s["narration"].lower()]
+        best["sections"] = [sec for sec in best["sections"] if sec["scenes"]]
     best["topic"] = topic
+    best["words"] = words(best)
     return best

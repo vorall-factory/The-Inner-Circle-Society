@@ -569,7 +569,7 @@ def s_crossroads(sk, t, p):
 
 def s_lightbulb(sk, t, p):
     sk.ground()
-    fig = figure(sk, 480, pose="point" if p.get("point") else "celebrate", face="happy", t=t)
+    figure(sk, 480, pose="point" if p.get("point") else "celebrate", face="happy", t=t)
     lightbulb(sk, 480, 190, 1.0, t)
 
 

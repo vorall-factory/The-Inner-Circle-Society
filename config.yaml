@@ -64,5 +64,5 @@ alert_email: "jimmy@voralltech.com"
 drive_folder: "The Inner Circle Society"   # created in My Drive: state, drafts, comments memory
 fps: 24
 comments:
-  max_per_run: 60
+  max_per_run: 40                 # each reply costs 50 YouTube quota units
   backlog_months: 6
