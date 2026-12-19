@@ -78,26 +78,73 @@ def yt_tags(raw: list, cfg: dict) -> list[str]:
     return out
 
 
+def check(cfg: dict, model: str) -> int:
+    """Tests every connection for real and says exactly what to fix."""
+    results = []
+
+    def step(name, fn):
+        try:
+            msg = fn()
+            results.append((True, name, msg))
+            print(f"[check] OK    {name}: {msg}")
+        except Exception as e:
+            results.append((False, name, str(e)[:300]))
+            print(f"[check] FAIL  {name}: {str(e)[:300]}")
+
+    for env in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DRIVE_REFRESH_TOKEN", YT_SECRET, "GEMINI_API_KEY"):
+        v = os.environ.get(env, "").strip()
+        print(f"[check] secret {env}: {'set, length ' + str(len(v)) if v else 'MISSING'}")
+
+    def yt():
+        ch = google_io.YouTube(YT_SECRET).channel()["snippet"]["title"]
+        if ch.strip().lower() != cfg["channel"]["name"].lower():
+            raise RuntimeError(f"the token opens the channel '{ch}', not '{cfg['channel']['name']}'. "
+                               "Make YT_REFRESH_TOKEN again with The Inner Circle Society selected.")
+        return f"channel '{ch}'"
+
+    def yt_search():
+        yt_ = google_io.YouTube(YT_SECRET)
+        after = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=60)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        vids = yt_.search_popular("future of work", after, 5)
+        return f"topic search works ({len(vids)} videos, top one {vids[0]['views']:,} views)" if vids else "search works (no results)"
+
+    def drive():
+        d = google_io.Drive()
+        folder = d.ensure_folder(cfg["drive_folder"], "root")
+        d.write_json(folder, "connection_check.json", {"checked": dt.datetime.now(dt.timezone.utc).isoformat()})
+        return f"folder '{cfg['drive_folder']}' ready in My Drive and writable"
+
+    def gemini():
+        from .gemini import ask
+        out = ask('Reply with JSON {"ok": true}', model, temperature=0)
+        if not (isinstance(out, dict) and out.get("ok")):
+            raise RuntimeError("no answer from Gemini (check GEMINI_API_KEY)")
+        return "answering"
+
+    step("YouTube login", yt)
+    step("YouTube topic search", yt_search)
+    step("Google Drive", drive)
+    step("Gemini", gemini)
+    ok = all(r[0] for r in results)
+
+    def email():
+        rows = "".join(f"<li>{'✅' if g else '❌'} <b>{n}</b>: {m}</li>" for g, n, m in results)
+        google_io.send_email(cfg["alert_email"], "Inner Circle Society: connection check "
+                             + ("passed" if ok else "found problems"), f"<ul>{rows}</ul>")
+        return f"test email sent to {cfg['alert_email']}"
+    step("Email reports", email)
+    ok = all(r[0] for r in results)
+    print("[check] " + ("ALL CONNECTED - the bot is ready." if ok else "Fix the FAIL lines above, then run check again."))
+    return 0 if ok else 1
+
+
 def run(args) -> int:
     cfg = load_cfg()
     model = cfg.get("gemini_model", "gemini-flash-latest")
     now = dt.datetime.now(dt.timezone.utc)
     tz = ZoneInfo(cfg["schedule"]["timezone"])
     if args.check:
-        ok = True
-        try:
-            print(f"[check] YouTube login OK -> channel: {google_io.YouTube(YT_SECRET).channel()['snippet']['title']}")
-        except Exception as e:
-            ok = False
-            print(f"[check] YouTube login FAILED: {e}")
-        try:
-            google_io.Drive().find_folder("root-check-nothing")
-            print("[check] Drive login OK")
-        except Exception as e:
-            ok = False
-            print(f"[check] Drive login FAILED: {e}")
-        print(f"[check] Gemini key: {'present' if os.environ.get('GEMINI_API_KEY') else 'MISSING'}")
-        return 0 if ok else 1
+        return check(cfg, model)
 
     drive = google_io.Drive() if os.environ.get("DRIVE_REFRESH_TOKEN") else None
     folder = drive.ensure_folder(cfg["drive_folder"], "root") if drive else None

@@ -37,7 +37,7 @@ Run it by hand with **preview** ticked to see the replies without posting. Memor
 ## Run it by hand
 Actions → "Inner Circle Society daily video" → Run workflow →
 `test` (preview, no upload: the first 90 s of the video + the full Short + thumbnail + texts, in the run's Artifacts),
-`publish_now`, `normal`, or `check` (tests every login).
+`publish_now`, `normal`, or `check` (tests every connection for real: YouTube channel, topic search, Drive, Gemini, and sends you a test email).
 
 ## Secrets (Settings → Secrets and variables → Actions)
 | Secret | What |
