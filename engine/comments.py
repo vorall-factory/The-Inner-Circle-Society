@@ -70,6 +70,12 @@ def _context(cfg: dict, state: dict) -> dict:
 
 def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
+    days = ccfg.get("days") or []
+    tz_name = cfg.get("schedule", {}).get("timezone", "America/New_York")
+    weekday = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(tz_name)).strftime("%a")
+    if days and weekday not in days and not preview:
+        print(f"[comments] replies run on {', '.join(days)} only")
+        return {}
     limit = int(ccfg.get("max_per_run", 40))
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30 * int(ccfg.get("backlog_months", 6)))
     if not isinstance(cs.get("handled"), list):

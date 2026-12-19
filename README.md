@@ -30,7 +30,7 @@ A YouTube channel that runs itself: one 8–10 minute video every day at 5 AM (N
   warmly pointing them to voralltech.com **and emails you the lead** so you can follow up personally.
 
 ## Comment replies
-`.github/workflows/comments.yml` runs every day at 6:53 PM New York. It answers viewers in the channel's voice,
+`.github/workflows/comments.yml` runs every day at 6:53 PM New York but only replies on Mon, Wed and Fri (`comments.days` in config.yaml). It answers viewers in the channel's voice,
 emails you leads and anything it should not answer (business offers, people in distress, personal money advice).
 Run it by hand with **preview** ticked to see the replies without posting. Memory: `comments.json` in the Drive folder.
 
