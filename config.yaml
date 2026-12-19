@@ -71,5 +71,5 @@ drive_folder: "The Inner Circle Society"   # created in My Drive: state, drafts,
 fps: 24
 comments:
   days: ["Mon", "Wed", "Fri"]   # OWNER RULE: 3 times a week (Mon, Wed, Fri) on every channel - do not change
-  max_per_run: 40                 # each reply costs 50 YouTube quota units
+  max_per_run: 15   # OWNER RULE: reply caps keep all bots together under the shared YouTube quota (~150 replies x 50 units)
   backlog_months: 6
