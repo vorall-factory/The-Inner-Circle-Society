@@ -70,11 +70,17 @@ def _context(cfg: dict, state: dict) -> dict:
 
 def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
     ccfg = cfg.get("comments", {})
-    days = ccfg.get("days") or []
+    # OWNER RULE (all channels): comment replies run 3 times a week - Mon, Wed, Fri (New York days).
+    # Locked here so a missing or blank setting can never turn it into "every day".
+    days = [str(d).strip()[:3].title() for d in (ccfg.get("days") or ["Mon", "Wed", "Fri"])]
     tz_name = cfg.get("schedule", {}).get("timezone", "America/New_York")
     weekday = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(tz_name)).strftime("%a")
     if days and weekday not in days and not preview:
         print(f"[comments] replies run on {', '.join(days)} only")
+        return {}
+    today = dt.datetime.now(dt.timezone.utc).astimezone(__import__("zoneinfo").ZoneInfo(tz_name)).date().isoformat()
+    if cs.get("last_day") == today and not preview:
+        print("[comments] already answered today")
         return {}
     limit = int(ccfg.get("max_per_run", 40))
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30 * int(ccfg.get("backlog_months", 6)))
@@ -119,6 +125,8 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             break
     if not todo:
         print("[comments] nothing new to answer")
+        if not preview:
+            cs["last_day"] = today
         return {}
 
     titles = yt.video_titles(sorted({t["video"] for t in todo if t["video"]}))
@@ -173,6 +181,8 @@ def run(yt, cfg: dict, cs: dict, ctx: dict, preview: bool = False) -> dict:
             seen.add(_norm(text))
 
     cs["handled"] = sorted(handled)[-20000:]
+    if not preview:
+        cs["last_day"] = today
     cs["recent_replies"] = recent_all[-300:]
     print(f"[comments] replied {len(replied)} ({len(leads)} leads), flagged {len(flagged)} for you, skipped {skipped}")
     return {"replied": replied, "flagged": flagged, "leads": leads, "skipped": skipped}
