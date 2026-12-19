@@ -33,11 +33,45 @@ def _pipe():
     return _PIPE
 
 
+# ---------------------------------------------------------------- OWNER RULE: websites are said "dot com"
+# The voice can't read "." - so for the VOICE every website is rewritten with the word "dot"
+# ("bookinggecko.com" -> "booking gecko dot com"), while captions / bubbles / descriptions keep the
+# real ".com". Applies to every website, on every channel, now and in the future.
+_SPOKEN_NAMES = {"bookinggecko": "booking gecko", "voralltech": "vorall tech",
+                 "disciplinefrequencyzone": "discipline frequency zone", "eclatnyc": "eclat N Y C",
+                 "jimmygeffrard": "jimmy geffrard"}
+_TLDS = "com|net|org|io|co|tv|app|ai|us|me|info|biz|dev|shop|store|online|site|nyc|ht"
+DOMAIN_RE = re.compile(r"(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+(?:" + _TLDS + r"))\b(/[\w\-/?=&%#]*)?", re.I)
+
+
+def say_domain(domain: str) -> str:
+    return " dot ".join(_SPOKEN_NAMES.get(p.lower(), p.lower()) for p in domain.split("."))
+
+
+def speakable(text: str) -> str:
+    """Text as the voice should read it: every website spoken with the word 'dot'."""
+    return DOMAIN_RE.sub(lambda m: say_domain(m.group(1)), text or "")
+
+
+def caption_words(words: list, text: str) -> list:
+    """Word timings come back as spoken ('booking', 'gecko', 'dot', 'com'); captions must show the real
+    'bookinggecko.com' - merge those spoken words back into the website, keeping the timing."""
+    norm = lambda w: re.sub(r"[^\w]", "", str(w).lower())
+    for m in DOMAIN_RE.finditer(text or ""):
+        phrase = [norm(w) for w in say_domain(m.group(1)).split()]
+        shown = m.group(0)
+        k = len(phrase)
+        for i in range(len(words) - k + 1):
+            if [norm(w[0]) for w in words[i:i + k]] == phrase:
+                words = words[:i] + [(shown, words[i][1], words[i + k - 1][2])] + words[i + k:]
+                break
+    return words
+
+
 def clean(text: str) -> str:
     """Text as it should be spoken: no emoji, URLs said the way people say them."""
-    t = re.sub(r"(https?://)?(www\.)?(?=voralltech)", "", text)
-    t = re.sub(r"https?://(www\.)?", "", t)
-    t = re.sub(r"voralltech\.com/?", "vorall tech dot com", t).replace("Voralltech", "Vorall Tech")
+    t = speakable(text)                                  # OWNER RULE: every website spoken "dot com"
+    t = t.replace("Voralltech", "Vorall Tech")
     t = t.replace("AGI", "A.G.I.").replace("ASI", "A.S.I.").replace("UBI", "U.B.I.")
     t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)
     return re.sub(r"\s+", " ", t).strip()
