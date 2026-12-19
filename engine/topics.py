@@ -1,6 +1,6 @@
 """Finds today's topic.
 
-1. Searches YouTube for recent videos on the channel's themes and keeps those with 100k+ views
+1. Searches YouTube for recent videos on the channel's themes and keeps those with 200k-1M views
    (proof that people want the subject right now).
 2. Gemini picks ONE topic for today from that list: a fresh, original angle in one of the channel's
    pillars, never a copy of someone's video and never a repeat of what this channel already covered.
@@ -29,7 +29,7 @@ evidence of what the audience is hungry for. Never copy a title, script, structu
 
 Pick ONE topic for today's ~{minutes}-minute video. It must:
 - sit in one pillar (prefer the least used ones when a strong topic exists there),
-- be proven by demand (similar subjects above have 100k+ views),
+- be proven by demand (similar subjects above have 200k-1M views),
 - have an original angle this channel can own: a question that makes people stop and think about their own life,
 - be honest: no get-rich-quick promises, no specific investment advice, nothing that needs facts we can't be sure of.
 
@@ -79,16 +79,21 @@ def gather(yt, cfg: dict, run_n: int) -> list[dict]:
     seen, out = set(), []
     for q in picks:
         try:
-            for v in yt.search_popular(q, after, 25):
-                if v["views"] >= int(tc.get("min_views", 100000)) and v["id"] not in seen:
+            for v in yt.search_popular(q, after, 50):
+                if v["id"] not in seen:
                     seen.add(v["id"])
                     v["query"] = q
                     out.append(v)
         except Exception as e:
             print(f"[topics] search '{q}' failed: {str(e)[:160]}")
-    out.sort(key=lambda v: v["views"], reverse=True)
-    print(f"[topics] {len(out)} popular videos found from {len(picks)} searches: {picks}")
-    return out[:45]
+    lo, hi = int(tc.get("min_views", 200000)), int(tc.get("max_views", 1000000))
+    inside = [v for v in out if lo <= v["views"] <= hi]
+    print(f"[topics] {len(inside)} of {len(out)} videos have {lo:,}-{hi:,} views ({len(picks)} searches: {picks})")
+    if len(inside) < 5:                      # too few in range: use the closest ones instead
+        inside = sorted(out, key=lambda v: 0 if lo <= v["views"] <= hi else
+                        min(abs(v["views"] - lo), abs(v["views"] - hi)))[:20]
+    inside.sort(key=lambda v: v["views"], reverse=True)
+    return inside[:45]
 
 
 def choose(cfg: dict, history: list[dict], popular: list[dict], model: str) -> dict:

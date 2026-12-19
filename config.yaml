@@ -20,7 +20,8 @@ vorall:
   description_footer: true        # one short line at the end of every description
 
 topics:
-  min_views: 100000               # only learn from videos with at least this many views
+  min_views: 200000               # only learn from videos with 200k ...
+  max_views: 1000000              # ... to 1 million views
   lookback_days: 120              # ... published in the last N days
   searches_per_run: 4             # each search costs ~101 YouTube quota units
   queries:

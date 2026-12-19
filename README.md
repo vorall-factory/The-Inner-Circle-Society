@@ -6,7 +6,7 @@ A YouTube channel that runs itself: one 8–10 minute video every day at 5 AM (N
 ## What one daily run does (GitHub Actions, free)
 1. **Finds the topic.** Searches YouTube for recent videos on the channel's themes (AI and work, AGI/ASI, UBI,
    new ways to make money, questioning yourself, freedom as the new wealth, building your idea) and keeps those
-   with **100k+ views**. Gemini picks one subject the audience is hungry for and gives it an original angle,
+   with **200k–1M views**. Gemini picks one subject the audience is hungry for and gives it an original angle,
    balanced across the pillars and never a repeat. Other creators' videos are used as proof of demand only; nothing is copied.
 2. **Writes the video.** ~1,350 words split into ~60 illustrated scenes, 4–6 chapters, a comment question
    in the middle and a subscribe line at the end. Also writes the Short, the thumbnail words, the description, hashtags and tags.
