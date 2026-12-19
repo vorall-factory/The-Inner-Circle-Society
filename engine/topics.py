@@ -1,6 +1,6 @@
 """Finds today's topic.
 
-1. Searches YouTube for recent videos on the channel's themes and keeps those with 200k-1M views
+1. Searches YouTube for recent videos on the channel's themes and keeps those with 200k+ views
    (proof that people want the subject right now).
 2. Gemini picks ONE topic for today from that list: a fresh, original angle in one of the channel's
    pillars, never a copy of someone's video and never a repeat of what this channel already covered.
@@ -29,7 +29,7 @@ evidence of what the audience is hungry for. Never copy a title, script, structu
 
 Pick ONE topic for today's ~{minutes}-minute video. It must:
 - sit in one pillar (prefer the least used ones when a strong topic exists there),
-- be proven by demand (similar subjects above have 200k-1M views),
+- be proven by demand (similar subjects above have 200k+ views),
 - have an original angle this channel can own: a question that makes people stop and think about their own life,
 - be honest: no get-rich-quick promises, no specific investment advice, nothing that needs facts we can't be sure of.
 
@@ -86,12 +86,14 @@ def gather(yt, cfg: dict, run_n: int) -> list[dict]:
                     out.append(v)
         except Exception as e:
             print(f"[topics] search '{q}' failed: {str(e)[:160]}")
-    lo, hi = int(tc.get("min_views", 200000)), int(tc.get("max_views", 1000000))
-    inside = [v for v in out if lo <= v["views"] <= hi]
-    print(f"[topics] {len(inside)} of {len(out)} videos have {lo:,}-{hi:,} views ({len(picks)} searches: {picks})")
+    lo, hi = int(tc.get("min_views", 200000) or 0), int(tc.get("max_views", 0) or 0)   # hi 0 = no upper limit
+    ok = lambda n: n >= lo and (not hi or n <= hi)
+    inside = [v for v in out if ok(v["views"])]
+    print(f"[topics] {len(inside)} of {len(out)} videos have {lo:,}+{f' to {hi:,}' if hi else ''} views "
+          f"({len(picks)} searches: {picks})")
     if len(inside) < 5:                      # too few in range: use the closest ones instead
-        inside = sorted(out, key=lambda v: 0 if lo <= v["views"] <= hi else
-                        min(abs(v["views"] - lo), abs(v["views"] - hi)))[:20]
+        inside = sorted(out, key=lambda v: 0 if ok(v["views"]) else
+                        (lo - v["views"] if v["views"] < lo else v["views"] - hi))[:20]
     inside.sort(key=lambda v: v["views"], reverse=True)
     return inside[:45]
 
