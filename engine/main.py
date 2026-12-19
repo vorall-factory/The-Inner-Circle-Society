@@ -84,14 +84,13 @@ def description(script: dict, cfg: dict, built: dict) -> str:
 
 
 def yt_tags(raw: list, cfg: dict) -> list[str]:
-    base = ["the inner circle society"]          # only the channel name: every other tag comes from the topic
-    out, total = [], 0
-    for t in list(raw) + base:
+    """The video's own tags, the channel name, then the channel's tag_fill list (same category).
+    google_io.fit_tags keeps 400-450 characters of them (owner rule, every channel)."""
+    out = []
+    for t in list(raw) + ["the inner circle society"] + list(cfg.get("channel", {}).get("tag_fill") or []):
         t = str(t).replace("<", "").replace(">", "").replace("#", "").replace(",", " ").strip()
-        cost = len(t) + (2 if " " in t else 0) + 1
-        if t and t.lower() not in {x.lower() for x in out} and total + cost <= 490:
+        if t and t.lower() not in {x.lower() for x in out}:
             out.append(t)
-            total += cost
     return out
 
 

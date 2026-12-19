@@ -2,6 +2,8 @@
 channel:
   name: "The Inner Circle Society"
   hashtag: "#TheInnerCircleSociety"
+  # OWNER RULE - TAGS: 400-450 characters of tags on every video, all in this channel's category; these fill the space
+  tag_fill: ["future of work", "artificial intelligence", "ai jobs", "will ai take my job", "agi explained", "universal basic income", "make money online", "side hustle", "financial freedom", "mindset", "self improvement", "ai explained", "future technology", "passive income", "personal growth", "work from anywhere", "high income skills", "the world in 2030", "the inner circle society", "ai and jobs", "future of jobs", "ai future", "agi", "asi", "jobs ai will replace", "ubi", "new ways to make money", "ai side hustle", "time freedom", "location freedom", "one person business", "make money with ai", "freedom mindset"]
   # The channel's content pillars. The bot rotates between them so the channel stays balanced.
   pillars:
     - "AI and the future of work: which jobs change, which skills matter, how to stay ahead"

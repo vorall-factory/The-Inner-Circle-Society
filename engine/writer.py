@@ -60,7 +60,7 @@ ALSO WRITE
 - youtube.description: 3 short paragraphs. Line 1 = a hook that repeats the main keyword naturally (it shows in search).
   Then what the viewer will learn, then a question to comment on. No links (they're added separately).
 - youtube.hashtags: 3-5 hashtags, the first being the most searched one for this topic.
-- youtube.tags: 30-40 search phrases people type on YouTube to find exactly this topic (lowercase, no #).
+- youtube.tags: 35-45 search phrases people type on YouTube to find exactly this topic (lowercase, no #).
   Strictly about this video: no random, generic or unrelated words, no other creators' names.
 - youtube.hashtags must also be strictly about this video's topic.
 
