@@ -743,3 +743,97 @@ SCENE_HELP = {
     "two_people": "one person explaining, another thinking (advice, a conversation, mentors)",
     "money_stack": "person celebrating next to stacks of coins (money, wealth, income)",
 }
+
+
+# ------------------------------------------------------------------ more scenes (variety, Dec 2026)
+def s_handshake(sk, t, p):
+    sk.ground()
+    figure(sk, 360, pose="present", face="happy", look=1, t=t)
+    figure(sk, 640, pose="present", face="happy", look=-1, t=t, flip=True)
+    sk.circle(500, 520, 26, w=6, fill=(0.98, 0.97, 0.94))                   # the hands meeting
+    for k, (x, y) in enumerate(((420, 300), (580, 290), (500, 250))):
+        sk.text(x, y - (t * 18 + k * 20) % 40, "+", 40, RED)
+
+
+def s_piggy_bank(sk, t, p):
+    sk.ground()
+    pig = (0.96, 0.72, 0.76)
+    sk.circle(640, 700, 150, w=7, fill=pig)                                   # body
+    sk.circle(780, 690, 46, w=6, fill=pig)                                    # snout
+    sk.dot(768, 688, 6); sk.dot(792, 688, 6)
+    sk.line([(560, 570), (585, 520), (615, 565)], w=6, fill=pig)             # ear
+    for x in (560, 720):
+        sk.rect(x, 830, 34, 50, w=6, fill=pig)                                # legs
+    sk.rect(600, 548, 70, 10, w=5, fill=INK)                                  # coin slot
+    y = 420 + (t * 160) % 120
+    sk.circle(635, y, 26, w=5, fill=(0.98, 0.86, 0.40))                       # coin dropping in
+    figure(sk, 260, pose="point", face="happy", look=1, t=t)
+
+
+def s_rocket(sk, t, p):
+    sk.ground()
+    lift = min(160, t * 40)
+    cx, base = 620, 760 - lift
+    sk.line([(cx - 60, base), (cx - 60, base - 260), (cx, base - 360), (cx + 60, base - 260), (cx + 60, base)],
+            closed=True, w=7, fill=(0.98, 0.97, 0.94))
+    sk.circle(cx, base - 220, 30, w=6, fill=(0.62, 0.78, 0.90))
+    sk.line([(cx - 60, base - 70), (cx - 110, base + 10), (cx - 60, base)], closed=True, w=6, fill=RED)
+    sk.line([(cx + 60, base - 70), (cx + 110, base + 10), (cx + 60, base)], closed=True, w=6, fill=RED)
+    flick = 18 * math.sin(t * 12)
+    sk.line([(cx - 40, base), (cx, base + 110 + flick), (cx + 40, base)], closed=True, w=5, fill=(0.98, 0.70, 0.20))
+    figure(sk, 230, pose="celebrate", face="happy", look=1, t=t, bob=True)
+
+
+def s_study(sk, t, p):
+    sk.ground()
+    desk(sk, 380, 860)
+    for k in range(4):                                                        # stack of books
+        sk.rect(700 - k * 6, 640 - (k + 1) * 34, 150, 34, w=5,
+                fill=[(0.80, 0.30, 0.25), (0.27, 0.50, 0.72), (0.95, 0.72, 0.25), (0.38, 0.62, 0.38)][k])
+    sk.line([(470, 600), (560, 580), (650, 600), (650, 640), (560, 620), (470, 640)], closed=True, w=5,
+            fill=(0.98, 0.97, 0.94))                                          # open book
+    chair(sk, 320)
+    figure(sk, 300, pose="sit", seat=650, face="thinking", look=1, t=t)
+    lightbulb(sk, 300, 230, 0.7, t)
+
+
+def s_balance(sk, t, p):
+    sk.ground()
+    tilt = 6 * math.sin(t * 1.5)
+    sk.seg((500, GROUND), (500, 380), w=9)
+    sk.line([(420, GROUND), (580, GROUND)], w=9)
+    a = math.radians(tilt)
+    lx, ly = 500 - 260 * math.cos(a), 380 - 260 * math.sin(a)
+    rx, ry = 500 + 260 * math.cos(a), 380 + 260 * math.sin(a)
+    sk.seg((lx, ly), (rx, ry), w=8)
+    for (x, y) in ((lx, ly), (rx, ry)):
+        sk.seg((x, y), (x - 60, y + 110), w=4); sk.seg((x, y), (x + 60, y + 110), w=4)
+        sk.arc(x, y + 110, 70, 0, 180, w=6, fill=(0.98, 0.97, 0.94))
+    laptop(sk, lx - 45, ly + 160, 0.55, screen="chart")                     # work
+    hx_, hy_ = rx, ry + 170                                                    # life: a little home
+    sk.line([(hx_ - 40, hy_), (hx_ - 40, hy_ - 55), (hx_ + 40, hy_ - 55), (hx_ + 40, hy_)], w=5)
+    sk.line([(hx_ - 52, hy_ - 52), (hx_, hy_ - 95), (hx_ + 52, hy_ - 52)], w=6)
+    sk.rect(hx_ - 12, hy_ - 32, 24, 32, w=4)
+    sk.text(500, 300, "?", 60, RED)
+
+
+def s_meeting(sk, t, p):
+    sk.ground()
+    sk.rect(560, 250, 340, 220, w=7, fill=(0.98, 0.97, 0.94))                 # board with a chart
+    chart(sk, 590, 280, 870, 440, t=t, up=True, animate=False)
+    figure(sk, 480, pose="point", face="happy", look=1, t=t, s=0.85)          # presenting
+    for x in (200, 330):
+        chair(sk, x, seat=700)
+        figure(sk, x, pose="sit", seat=700, s=0.7, face="thinking", look=1, t=t)
+
+
+SCENES.update({"handshake_deal": s_handshake, "piggy_bank": s_piggy_bank, "rocket_launch": s_rocket,
+               "study_learn": s_study, "work_life_balance": s_balance, "team_meeting": s_meeting})
+SCENE_HELP.update({
+    "handshake_deal": "two people shaking hands (a deal, a partnership, a new client, getting hired)",
+    "piggy_bank": "a coin dropping into a piggy bank, person pointing (saving money, an emergency fund, small steps)",
+    "rocket_launch": "a rocket taking off, person cheering (a launch, fast growth, a startup taking off; move = lift off)",
+    "study_learn": "person at a desk with books and a lightbulb (learning a new skill, studying, upskilling)",
+    "work_life_balance": "a balance scale with a laptop on one side and a house on the other (work-life balance, priorities)",
+    "team_meeting": "three people around a table with a chart on a board (a team, a meeting, working together)",
+})
