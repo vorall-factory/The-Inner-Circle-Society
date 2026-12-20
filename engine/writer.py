@@ -200,6 +200,10 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
                            minutes=minutes, words_lo=int(minutes * wpm * 1.0), words_hi=int(minutes * wpm * 1.12),
                            scenes_lo=int(minutes * 6), scenes_hi=int(minutes * 7.5), kinds=kinds,
                            vorall_rule=VORALL_YES if use_vorall else VORALL_NO)
+    recent = cfg.get("recent_kinds") or []
+    if recent:                                     # OWNER RULE: different drawings from the last videos
+        prompt += ("\nDRAWINGS USED IN THE LAST 2 VIDEOS - pick OTHER kinds whenever another one also shows what is "
+                   "being said (only reuse one of these when nothing else fits): " + ", ".join(recent))
     best = None
     for attempt in range(3):
         out = ask(prompt, model, temperature=0.95)

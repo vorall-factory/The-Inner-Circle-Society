@@ -201,6 +201,8 @@ def run(args) -> int:
         yt_search = google_io.YouTube(YT_SECRET) if os.environ.get(YT_SECRET) else None
         popular = topics.gather(yt_search, cfg, len(history)) if yt_search else []
         topic = topics.choose(cfg, history, popular, model)
+        # OWNER RULE: don't lean on the same drawings video after video
+        cfg["recent_kinds"] = sorted({k for h in history[-2:] for k in (h.get("kinds") or [])})
         script = writer.write(topic, cfg, model, vorall_allowed(cfg, history))
         write(f"draft_{day}.json", script)        # saved: a retry or the real run reuses this exact video
     else:
@@ -253,6 +255,8 @@ def run(args) -> int:
             raise
         topic = script.get("topic", {})
         history.append({"slot_day": day, "video_id": vid, "title": title, "topic": topic.get("topic", ""),
+                        "kinds": sorted({s.get("kind") for sec in script.get("sections", []) for s in sec.get("scenes", [])
+                                         if s.get("kind")}),
                         "pillar": topic.get("pillar", ""), "vorall_mention": bool(script.get("vorall_mention")),
                         "publish_at": slot.isoformat(), "made": now.isoformat()})
         write("state.json", state)                 # saved first: a later error can never cause a double upload
