@@ -67,8 +67,11 @@ ALSO WRITE
   Strictly about this video: no random, generic or unrelated words, no other creators' names.
 - youtube.hashtags must also be strictly about this video's topic.
 
+- voice: the narrator for THIS video, one of: {voices}. Use the main voice (am_echo) unless another clearly
+  suits this video better.
+
 Return JSON:
-{{"title": "...", "sections": [{{"heading": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...",
+{{"title": "...", "voice": "am_echo", "sections": [{{"heading": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...",
    "kind": "...", "params": {{}}, "move": false, "layout": "split"}}]}}],
   "thumbnail": {{"text": "...", "underline": "...", "kind": "..."}},
   "short": {{"title": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...", "kind": "...", "params": {{}}, "move": false}}]}},
@@ -177,6 +180,7 @@ def normalise(script: dict) -> dict:
     script["youtube"] = {"description": txt(yt.get("description"), 3500),
                          "hashtags": [h for h in (hashtag(x) for x in (yt.get("hashtags") or [])) if h][:5],
                          "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:45]}
+    script["voice"] = txt(script.get("voice"), 20)
     script["title"] = txt(script.get("title"), 100) or "The Inner Circle Society"
     return script
 
@@ -195,7 +199,8 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
     kinds = "\n".join(f"  - {k}: {v}" for k, v in SCENE_HELP.items())
     ex = "; ".join(f'"{e["title"]}" ({e["views"]:,} views)' for e in topic.get("popular_examples", [])) or "n/a"
     use_vorall = vorall_allowed and bool(topic.get("vorall_fit"))
-    prompt = PROMPT.format(plain_rule=plain.RULE, channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
+    prompt = PROMPT.format(voices="; ".join(f"{k} = {v}" for k, v in (cfg.get("voices") or {cfg.get("voice", "am_echo"): "main"}).items()),
+                           plain_rule=plain.RULE, channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
                            pillar=topic.get("pillar", ""), question=topic.get("audience_question", ""), examples=ex,
                            minutes=minutes, words_lo=int(minutes * wpm * 1.0), words_hi=int(minutes * wpm * 1.12),
                            scenes_lo=int(minutes * 6), scenes_hi=int(minutes * 7.5), kinds=kinds,
