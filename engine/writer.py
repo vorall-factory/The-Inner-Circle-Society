@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from .draw import SCENE_HELP, SCENES
+from . import plain
 from .gemini import ask
 
 PROMPT = """You write videos for the YouTube channel "{channel}".
@@ -29,6 +30,8 @@ STRUCTURE
 4. End: a powerful reflective close that ties back to the hook, then one natural line inviting them to subscribe
    ("if this made you think, join the inner circle").
 {vorall_rule}
+
+{plain_rule}
 
 RULES
 - Speak to "you". Short sentences. Rhythm. Some one-line punches. American English.
@@ -192,7 +195,7 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
     kinds = "\n".join(f"  - {k}: {v}" for k, v in SCENE_HELP.items())
     ex = "; ".join(f'"{e["title"]}" ({e["views"]:,} views)' for e in topic.get("popular_examples", [])) or "n/a"
     use_vorall = vorall_allowed and bool(topic.get("vorall_fit"))
-    prompt = PROMPT.format(channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
+    prompt = PROMPT.format(plain_rule=plain.RULE, channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
                            pillar=topic.get("pillar", ""), question=topic.get("audience_question", ""), examples=ex,
                            minutes=minutes, words_lo=int(minutes * wpm * 1.0), words_hi=int(minutes * wpm * 1.12),
                            scenes_lo=int(minutes * 6), scenes_hi=int(minutes * 7.5), kinds=kinds,
@@ -222,3 +225,18 @@ def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
     best["topic"] = topic
     best["words"] = words(best)
     return best
+
+
+def make_plain(script: dict, cfg: dict, model: str) -> None:
+    """OWNER RULE (all channels): easy to understand - same quality, simpler words (see engine/plain.py).
+    Rewrites only the lines that read too hard, before the voice is recorded. Never raises."""
+    ch = cfg["channel"]["name"]
+    scenes = [s for sec in script.get("sections", []) for s in sec.get("scenes", [])]
+    plain.simplify(scenes, ask, model, ch, label="main video")
+    short = script.get("short") if isinstance(script.get("short"), dict) else {}
+    if short.get("scenes"):
+        plain.simplify(short["scenes"], ask, model, ch, label="Short")
+    yt = script.get("youtube") if isinstance(script.get("youtube"), dict) else {}
+    if yt.get("description"):
+        yt["description"] = plain.simplify_text(yt["description"], ask, model, ch, label="description")
+    script["words"] = words(script)
