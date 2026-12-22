@@ -210,6 +210,14 @@ def run(args) -> int:
         return 0
     day = slot.astimezone(tz).date().isoformat()
     print(f"[engine] video for {slot.astimezone(tz):%a %b %d %I:%M %p}")
+    if not args.publish_now and not args.dry_run:      # a dead login shows up now, not after an hour of drawing
+        there = google_io.patiently(lambda: google_io.YouTube(YT_SECRET).video_at(slot))
+        if there:                                      # uploaded, but an earlier run died before writing it down
+            print(f"[safety] \"{there['title']}\" is already on YouTube for {day} - added to the records")
+            history.append({"slot_day": day, "video_id": there["id"], "title": there["title"], "topic": there["title"],
+                            "pillar": "", "vorall_mention": False, "publish_at": slot.isoformat(), "made": now.isoformat()})
+            write("state.json", state)
+            return 0
 
     script = None if args.rewrite else read(f"draft_{day}.json", None)
     if not (isinstance(script, dict) and script.get("sections")):
@@ -350,7 +358,7 @@ def main():
         except Exception:
             err = traceback.format_exc()
             print(err)
-            if uploaded["main"] or args.dry_run or attempt == 3:
+            if uploaded["main"] or args.dry_run or attempt == 3 or google_io.is_fatal(err) or "quota is used up" in err:
                 break
             print(f"[safety] attempt {attempt} crashed before upload - trying again"
                   + (" with a fresh script" if attempt == 2 else ""))

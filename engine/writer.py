@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 
 from .draw import SCENE_HELP, SCENES
-from . import plain
+from . import plain, voices
 from .gemini import ask
 
 PROMPT = """You write videos for the YouTube channel "{channel}".
@@ -133,8 +133,8 @@ def _clean_scene(s: dict, prev_kind: str | None, vertical: bool = False) -> dict
         kind = ""
     elif kind not in SCENES:
         kind = "thinking" if prev_kind != "thinking" else "lightbulb"
-    cap = txt(re.sub(r"\s+", " ", str(s.get("caption") or "")))
-    narr = txt(re.sub(r"\s+", " ", str(s.get("narration") or "")))
+    cap = txt(re.sub(r"\s+", " ", voices.real_sites(s.get("caption"))))         # the real address, never "dot com"
+    narr = txt(re.sub(r"\s+", " ", voices.real_sites(s.get("narration"))))
     if not cap:
         cap = " ".join(narr.split()[:9])
     if len(cap.split()) > 14:
@@ -177,11 +177,11 @@ def normalise(script: dict) -> dict:
                            "underline": txt(th.get("underline")),
                            "kind": tk if tk in SCENES else "thinking"}
     yt = script.get("youtube") or {}
-    script["youtube"] = {"description": txt(yt.get("description"), 3500),
+    script["youtube"] = {"description": txt(voices.real_sites(yt.get("description")), 3500),
                          "hashtags": [h for h in (hashtag(x) for x in (yt.get("hashtags") or [])) if h][:5],
                          "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:45]}
     script["voice"] = txt(script.get("voice"), 20)
-    script["title"] = txt(script.get("title"), 100) or "The Inner Circle Society"
+    script["title"] = txt(voices.real_sites(script.get("title")), 100) or "The Inner Circle Society"
     return script
 
 
