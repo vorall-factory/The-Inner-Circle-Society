@@ -81,25 +81,18 @@ def pick_voice(cfg: dict, wanted, history: list) -> str:
 
 def description(script: dict, cfg: dict, built: dict) -> str:
     yt, v = script["youtube"], cfg["vorall"]
-    parts = [yt["description"].strip()]
+    # OWNER RULE (Dec 25, 2026): a brief description, no hashtags
+    parts = [google_io.brief(yt["description"])]
     if script.get("vorall_mention"):
         parts.append(f"💡 {v['pitch']}\n👉 {v['url']}")
-    if len(built.get("chapters", [])) >= 3:
-        parts.append("Chapters\n" + "\n".join(f"{video.fmt_time(t)} {h}" for t, h in built["chapters"]))
-    parts.append("🔔 New videos every day. Subscribe and join the inner circle.")
-    if v.get("description_footer", True) and not script.get("vorall_mention"):
+    elif v.get("description_footer", True):
         parts.append(f"Have an idea you want to build? {v['name']} turns ideas into apps, websites and software: {v['url']}")
-    tags = [h for h in yt["hashtags"] if h.lower() != cfg["channel"]["hashtag"].lower()][:3] + [cfg["channel"]["hashtag"]]
-    parts.append(" ".join(tags))
-    text = "\n\n".join(p for p in parts if p).replace("<", "").replace(">", "")
-    if len(text) > 4900:                       # keep the hashtags line: trim the AI's paragraphs instead
-        text = text[: 4900 - len(parts[-1]) - 2].rsplit("\n", 1)[0] + "\n\n" + parts[-1]
-    return text
+    return "\n\n".join(p for p in parts if p).replace("<", "").replace(">", "")[:4900]
 
 
 def yt_tags(raw: list, cfg: dict) -> list[str]:
     """The video's own tags, the channel name, then the channel's tag_fill list (same category).
-    google_io.fit_tags keeps 400-450 characters of them (owner rule, every channel)."""
+    YouTube gets no tags (owner rule, Dec 25, 2026)."""
     out = []
     for t in list(raw) + ["the inner circle society"] + list(cfg.get("channel", {}).get("tag_fill") or []):
         t = str(t).replace("<", "").replace(">", "").replace("#", "").replace(",", " ").strip()
@@ -309,9 +302,8 @@ def run(args) -> int:
         if short_err is None and os.path.exists(smp4):
             try:
                 spub = (slot + dt.timedelta(hours=cfg["schedule"].get("short_delay_hours", 2))).astimezone(dt.timezone.utc)
-                tags = " ".join((script["youtube"]["hashtags"] or [])[:2])
-                smeta = {"title": f"{script['short']['title']}"[:92] + " #shorts",
-                         "description": f"▶️ Full video: https://youtu.be/{vid}\n\n{tags} {cfg['channel']['hashtag']} #shorts",
+                smeta = {"title": f"{script['short']['title']}"[:100],
+                         "description": f"▶️ Full video: https://youtu.be/{vid}",
                          "tags": meta["tags"]}
                 sid = yt.upload(smp4, smeta, spub.strftime("%Y-%m-%dT%H:%M:%SZ"), category_id=CATEGORY, notify=False)
                 history[-1]["short_id"] = sid
