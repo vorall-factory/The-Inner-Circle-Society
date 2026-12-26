@@ -18,6 +18,7 @@ while True:
     ids += [i["contentDetails"]["videoId"] for i in r.get("items", [])]
     if not (page := r.get("nextPageToken")):
         break
+print(f"[old] the channel has {len(ids)} uploads, {yt.channel()[chr(115) + "nippet"]["title"]}")
 for k in range(0, len(ids), 50):
     for v in yt.svc.videos().list(part="snippet,status,statistics,contentDetails", id=",".join(ids[k:k + 50])).execute(num_retries=3).get("items", []):
         if v["id"] in ours or v["snippet"]["publishedAt"] > "2026-12-26T01:40:00Z":
