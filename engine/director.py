@@ -68,6 +68,8 @@ def shot(asked: dict, story: dict, line: int) -> dict:
                 s["who"] = [f"{marks[0][0]}:hips:{'smug' if marks[0][0] == 'dojin' else 'calm'}"]
             elif s.get("thing"):
                 s["view"], s["who"] = "thing", []
+    if s["place"] in ("class", "hall") and s["view"] == "huge":                      # no room for a giant: we see it from the front
+        s["view"] = "thing"
     if s["place"] in ("class", "hall") and s.get("tsize"):                       # it has to fit into the room
         s["tsize"] = min(s["tsize"], 1.6)
     for key in ("led", "sfx", "say", "grows", "word"):
@@ -146,7 +148,7 @@ def lively(shots: list[dict], seed: int) -> list[dict]:
                 pass
             elif s.get("thing"):                                               # the same thing again: now big, or many, or it comes after them
                 alone += 1
-                s["view"] = ("huge", "many", "run", "float", "up")[(alone + seed) % 5] if s["place"] == "street" else ("many", "float", "crowd")[(alone + seed) % 3]
+                s["view"] = ("huge", "many", "run", "float", "up")[(alone + seed) % 5] if s["place"] in ("street", "stage") else ("many", "float", "crowd")[(alone + seed) % 3]
                 s.pop("tsize", None)
                 s["tmove"] = ("dance", "bounce", "chase", "float", "shake")[(alone + r) % 5]
                 s.pop("count", None)
