@@ -1,0 +1,34 @@
+title: The Coolest Kid in School Is Only 2% COOL 😱
+seconds: 95
+look: spring
+thumb: jiho:hands:shock,dojin:hips:smug tags=dojin:2%
+idea: Jiho sees how cool everybody really is. The coolest kid in school is a two.
+In this town, Jiho can see how cool you really are. | street jiho:ear:smug,x3:stand,x4:wave fx=read tags=x3:23%,x4:71%
+He touches his ear, and a number pops up over your head. | close jiho:ear:smug fx=read ; crowd jiho:ear:smug,x1:wave,x2:hips tags=all word=number
+The principal is twelve percent. The pigeon is ninety-six. | street principal:fold:mad place=hall tags=principal:12% ; thing thing=pigeon tface=flat tsize=1.5 place=street tags=thing:96% word=pigeon
+And the rice cake lady is one thousand. Nobody knows why. | close auntie:hips:smug place=street tags=auntie:1000%
+Jiho has a band. Mina dances. Taeo raps, and eats. Bin plays the drums in his sleep. And Yuna writes the songs. | band do=dance fx=party place=stage ; close mina:dance:happy place=stage word=mina ; close taeo:hold:grin place=stage word=taeo ; close bin:drum:proud place=stage word=bin ; close yuna:wave:grin place=stage word=yuna
+But at their school, there's Dojin. | up dojin:strut:cool place=hall feel=big ; close dojin:hips:smug place=hall word=dojin
+Dojin is the coolest kid in the world. Just ask Dojin. | crowd dojin:strut:smug,x1:cheer:star,x2:cheer:star place=hall do=cheer face=star
+You're singing at the talent show? he said. That's so cute. | street dojin:talk:smug,jiho:stand:sad,mina:fold:mad place=class ; close dojin:talk:smug place=class word=cute
+Taeo was so sad, he only ate four lunches. | thing taeo:cry:cry thing=burger tsize=1.0 place=class ; many taeo:hold:cry thing=burger count=9 tmove=bounce place=class word=four
+So Jiho touched his ear. Just to look. | close jiho:ear:mad place=class ; close jiho:ear:cool place=class fx=read word=look
+Two. | close dojin:hips:smug place=class tags=dojin:2% fx=boom feel=hush
+Two percent! The cactus behind him was a nine. | street dojin:hips:smug,jiho:hands:shock place=class tags=dojin:2% ; thing thing=cactus tface=flat tsize=1.5 place=class tags=thing:9% word=cactus
+What are you laughing at? said Dojin. | street jiho:lie:grin,dojin:hips:mad place=class tags=dojin:2% ; close dojin:talk:mad place=class word=dojin
+Nothing, said Jiho. And he told nobody. Only Mina. And Mina told nobody. Only everybody. | close jiho:shrug:smug place=class ; street jiho:talk:smug,mina:hands:shock place=hall word=only ; crowd mina:talk:grin,x1:hands:shock,x2:hands:shock place=street do=hands face=shock word=everybody
+Then came the big show. The whole town was there. | empty place=stage ; fans do=stand word=whole
+The band walked out. Bin was asleep. Standing up. | band do=stand face=scared fx=dead bin:stand:proud ; close bin:stand:proud place=stage fx=dead word=asleep
+Jiho opened his mouth, and nothing came out. | close jiho:sing:scared place=stage fx=dead feel=hush
+The numbers started to drop. | band do=stand face=scared fx=dead tags=jiho:80>4,mina:88>6,yuna:75>3 sfx=powerdown
+Then somebody jumped on the stage. It was Dojin! | float dojin:jump:scream place=stage ; street dojin:hips:yell,jiho:stand:shock place=stage word=dojin
+And he danced. It was the worst dance anybody has ever seen. | street dojin:bad:scream place=stage fx=dead ; close dojin:bad:scream place=stage fx=dead word=worst
+He fell down. He got up. He fell down again. | street dojin:lie:dizzy place=stage fx=boom ; street dojin:bad:grin place=stage word=got ; street dojin:lie:dizzy place=stage fx=boom word=again
+And he didn't stop. | close dojin:bad:grin place=stage feel=rush
+Everybody laughed. And Bin woke up, and hit the drums. | fans do=cheer face=grin ; close bin:drum:yell place=stage word=bin fx=shake
+And Jiho sang! | band do=dance fx=party jiho:sing:star sfx=airhorn
+The whole town jumped. The principal jumped. The rice cake lady jumped over the principal. | fans do=dance fx=party ; street principal:jump:scream place=stage fx=party word=principal ; float auntie:jump:grin,principal:hands:shock place=stage word=lady
+Then Jiho looked at Dojin again. Two. Ten. Fifty. A hundred! | close jiho:ear:shock place=stage fx=read ; close dojin:bad:grin place=stage tags=dojin:2>100 word=two sfx=inflate
+Because you're only cool when you stop trying. | street dojin:bad:grin,jiho:dance:grin,taeo:dance:grin place=stage fx=party tags=dojin:100%
+That night, Jiho looked in the mirror. No number. Only a heart, and a name. | close jiho:ear:think place=class time=night fx=read feel=calm ; close jiho:hands:shock place=class time=night word=heart tags=jiho:♥_RICE_CAKES
+And up on the hill, something put on its sunglasses. One million percent. | up jiho:stand:shock,mina:hands:shock thing=pigeon place=street time=night feel=scary ; huge jiho:hands:shock thing=pigeon tface=flat tsize=15 fx=shades place=street time=night word=million tags=thing:1000000%

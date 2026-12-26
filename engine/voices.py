@@ -1,127 +1,87 @@
-"""Narration with Kokoro (free, runs on the CPU). The narrator is Kokoro's "am_fenrir" voice.
+"""Everyone's voice (Kokoro, free, runs on the CPU), with the timing the mouths and captions follow.
 
-speak(text) -> audio float32 @ 24 kHz
-Without Kokoro installed (local previews) it returns silence of the right length, so the rest still runs.
+record(lines) -> (sound, timed lines). A line is {"who", "text", "gap"}; gap = the pause before it, in seconds.
 """
 from __future__ import annotations
 
-import re
+import functools
+import os
 
 import numpy as np
+import requests
 
-SR = 24000
-_PIPE = None
-_OK = None
+from .show import CONFIG, path
 
-
-def available() -> bool:
-    global _OK
-    if _OK is None:
-        try:
-            import kokoro  # noqa: F401
-            _OK = True
-        except Exception:
-            _OK = False
-    return _OK
+RATE = 24000
+MOUTH_FPS = 30
+MODEL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+VOICES = CONFIG["voices"]
 
 
-def _pipe():
-    global _PIPE
-    if _PIPE is None:
-        from kokoro import KPipeline
-        _PIPE = KPipeline(lang_code="a", repo_id="hexgrad/Kokoro-82M")
-    return _PIPE
+def check_rules() -> None:
+    """OWNER RULE: some voices are never used in this show."""
+    bad = {who: v[0] for who, v in VOICES.items() if any(b in v[0] for b in CONFIG["banned_voices"])}
+    if bad:
+        raise SystemExit(f"[voices] banned voice in config.yaml: {bad}")
 
 
-# ---------------------------------------------------------------- OWNER RULE: websites are said "dot com"
-# The voice can't read "." - so for the VOICE every website is rewritten with the word "dot"
-# ("bookinggecko.com" -> "booking gecko dot com"), while captions / bubbles / descriptions keep the
-# real ".com". Applies to every website, on every channel, now and in the future.
-_SPOKEN_NAMES = {"bookinggecko": "booking gecko", "voralltech": "vorall tech",
-                 "disciplinefrequencyzone": "discipline frequency zone", "eclatnyc": "eclat N Y C",
-                 "jimmygeffrard": "jimmy geffrard"}
-_TLDS = "com|net|org|io|co|tv|app|ai|us|me|info|biz|dev|shop|store|online|site|nyc|ht"
-DOMAIN_RE = re.compile(r"(?:https?://)?(?:www\.)?((?:[a-z0-9-]+\.)+(?:" + _TLDS + r"))\b(/[\w\-/?=&%#]*)?", re.I)
+@functools.cache
+def _kokoro():
+    from kokoro_onnx import Kokoro
+    check_rules()
+    files = []
+    for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+        file = path("models", name)
+        if not os.path.exists(file):
+            os.makedirs(path("models"), exist_ok=True)
+            with requests.get(MODEL + name, stream=True, timeout=300) as r, open(file + ".part", "wb") as f:
+                r.raise_for_status()
+                for block in r.iter_content(1 << 20):
+                    f.write(block)
+            os.replace(file + ".part", file)
+        files.append(file)
+    return Kokoro(*files)
 
 
-# Scripts sometimes write a website the way it is said ("vorall tech dot com"). real_sites() turns that back into the real
-# address ("voralltech.com") BEFORE anything is spoken or shown, so captions, bubbles and titles always show the real one.
-# "The dot com bubble" and the like are left alone.
-_NOT_SITE = {"the", "a", "an", "this", "that", "these", "those", "of", "and", "or", "in", "on", "at", "to", "with", "by", "from",
-             "during", "after", "before", "first", "big", "early", "late", "every", "about", "new", "old", "its", "his", "her",
-             "their", "your", "our", "my", "is", "was", "like", "as", "than", "any", "some", "no", "for", "into", "called"}
-_ERA = r"(?!\s*(?:bubble|boom|crash|bust|burst|era|age|craze|mania|company|companies|compan|startups?|stocks?|days|world|years|millionaires?|billionaires?|collapse|gold rush|business(?:es)?|wave|frenzy|fever))"
-_DOT = r"\s*(?:\bdot\b|\.)\s*"
-_NAME_RES = [(re.compile(r"\b" + r"\s*".join(re.escape(c) for c in k) + _DOT + r"com\b", re.I), k + ".com") for k in _SPOKEN_NAMES]
-_SAID_RE = re.compile(r"\b((?:[a-z0-9-]+\s+dot\s+)+)(com|net|org|io|co|tv|app|ai|dev|shop|store|online)\b" + _ERA, re.I)
+FASTER = 1.0             # above 1 when a whole story has to fit in less time
 
 
-def real_sites(text: str) -> str:
-    """'visit vorall tech dot com' -> 'visit voralltech.com' (upper case stays upper case)."""
-    text = str(text or "")
-    keep = lambda m, s: s.upper() if m.group(0).isupper() else s
-    for rx, site in _NAME_RES:
-        text = rx.sub(lambda m: keep(m, site), text)
-
-    def said(m):
-        names = re.split(r"\s+dot\s+", m.group(1).strip() + " ", flags=re.I)
-        names = [n.strip() for n in names if n.strip()]
-        names[-1] = re.sub(r"\s+dot$", "", names[-1], flags=re.I)
-        if names[0].lower() in _NOT_SITE or names[0].isdigit():
-            return m.group(0)
-        return keep(m, ".".join(names + [m.group(2)]).lower())
-    text = _SAID_RE.sub(said, text)
-    return re.sub(r"\b(www|app)\s+dot\s+(?=[a-z0-9-]+\.)", r"\1.", text, flags=re.I)
-
-
-def say_domain(domain: str) -> str:
-    return " dot ".join(_SPOKEN_NAMES.get(p.lower(), p.lower()) for p in domain.split("."))
+def say(who: str, text: str) -> np.ndarray:
+    """One line, in that person's voice, at an even loudness."""
+    voice, pitch, pace = VOICES[who]
+    for written, spoken in CONFIG["say"].items():
+        text = text.replace(written, spoken)
+    if "+" in voice:
+        parts = voice.split("+")
+        voice, lang = sum(_kokoro().get_voice_style(v) for v in parts) / len(parts), parts[0][0]
+    else:
+        lang = voice[0]
+    a, _ = _kokoro().create(text, voice=voice, speed=pace * FASTER / pitch, lang="en-gb" if lang == "b" else "en-us")
+    a = np.trim_zeros(np.where(np.abs(a) < .004, 0, a))
+    a = np.interp(np.arange(int(len(a) / pitch)) * pitch, np.arange(len(a)), a)      # pitch: faster playback of a slower reading
+    loud = np.sqrt((a[np.abs(a) > .02] ** 2).mean())
+    return np.clip(a * .13 / loud, -.95, .95).astype(np.float32)
 
 
-def speakable(text: str) -> str:
-    """Text as the voice should read it: every website spoken with the word 'dot'."""
-    return DOMAIN_RE.sub(lambda m: say_domain(m.group(1)), text or "")
+def _word_times(text: str, start: float, seconds: float) -> list:
+    words = text.split()
+    weight = np.array([len(w) + 2 + (4 if w[-1] in ".,!?" else 0) for w in words], float)
+    at = np.concatenate([[0], np.cumsum(weight) / weight.sum()])
+    return [[w, round(start + at[i] * seconds, 3)] for i, w in enumerate(words)]
 
 
-def caption_words(words: list, text: str) -> list:
-    """Word timings come back as spoken ('booking', 'gecko', 'dot', 'com'); captions must show the real
-    'bookinggecko.com' - merge those spoken words back into the website, keeping the timing."""
-    norm = lambda w: re.sub(r"[^\w]", "", str(w).lower())
-    for m in DOMAIN_RE.finditer(text or ""):
-        phrase = [norm(w) for w in say_domain(m.group(1)).split()]
-        shown = m.group(0)
-        k = len(phrase)
-        for i in range(len(words) - k + 1):
-            if [norm(w[0]) for w in words[i:i + k]] == phrase:
-                words = words[:i] + [(shown, words[i][1], words[i + k - 1][2])] + words[i + k:]
-                break
-    return words
-
-
-def clean(text: str) -> str:
-    """Text as it should be spoken: no emoji, URLs said the way people say them."""
-    t = speakable(real_sites(text))                                  # OWNER RULE: every website spoken "dot com"
-    t = t.replace("Voralltech", "Vorall Tech")
-    t = t.replace("AGI", "A.G.I.").replace("ASI", "A.S.I.").replace("UBI", "U.B.I.")
-    t = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]", "", t)
-    return re.sub(r"\s+", " ", t).strip()
-
-
-def speak(text: str, voice: str = "am_fenrir", speed: float = 1.0) -> np.ndarray:
-    text = clean(text)
-    if not available():
-        n = int(SR * (len(text.split()) * 60 / 160 / speed + 0.2))
-        return np.zeros(n, np.float32)
-    chunks = []
-    for r in _pipe()(text, voice=voice, speed=speed, split_pattern=r"\n+"):
-        if r.audio is None:
-            continue
-        chunks.append(r.audio.numpy() if hasattr(r.audio, "numpy") else np.asarray(r.audio))
-    if not chunks:
-        return np.zeros(SR // 2, np.float32)
-    a = np.concatenate(chunks).astype(np.float32)
-    # trim leading/trailing silence so scenes flow
-    nz = np.where(np.abs(a) > 0.01)[0]
-    if len(nz):
-        a = a[max(0, nz[0] - 600): nz[-1] + 2400]
-    return a
+def record(lines: list[dict], tail: float = 4.0) -> tuple[np.ndarray, list[dict]]:
+    t, timed, pieces = 0.0, [], []
+    for line in lines:
+        a = say(line["who"], line["text"])
+        t += line.get("gap", .2)
+        seconds, step = len(a) / RATE, RATE // MOUTH_FPS
+        pieces.append((int(t * RATE), a))
+        timed.append({"who": line["who"], "text": line["text"], "start": round(t, 3), "end": round(t + seconds, 3),
+                      "env": [round(float(np.sqrt((a[i:i + step] ** 2).mean())), 3) for i in range(0, len(a), step)],
+                      "words": _word_times(line["text"], t, seconds)})
+        t += seconds
+    sound = np.zeros(int((t + tail) * RATE), np.float32)
+    for i, a in pieces:
+        sound[i:i + len(a)] += a
+    return sound, timed

@@ -1,0 +1,35 @@
+title: Our PRINCIPAL Joined the Band 🎤
+seconds: 95
+look: spring
+idea: The band only needed a piano. They got the principal, and he brought his own outfit.
+thumb: jiho:hands:scream,thunder:cheer:star tags=thunder:0%
+In this town, the new star of the band is sixty-one years old. | band do=dance fx=party thunder:dance:star ; close thunder:dance:star place=stage word=sixty-one fx=party
+And he's our principal. Let me explain. | close principal:fold:mad place=hall ; close jiho:shrug:scared place=hall word=explain
+We were too loud. So he came in to take away the drums. | band do=dance ; up principal:hips:mad place=class word=take feel=big
+And he hit one of them. By accident. Boom. | thing principal:stand:shock thing=crate place=class ; close principal:stand:dot place=class word=boom fx=boom
+He looked at his hand. He did it again. | close principal:hands:shock place=class feel=hush ; close principal:drum:star place=class word=again
+It's a very nice sound, he said. For a drum. | street principal:drum:star,mina:hands:shock,bin:stand:proud place=class
+Oh no, said Mina. | close mina:stand:shock place=class
+The next day he came with a jacket. It had eleven zippers. | street thunder:strut:cool place=hall feel=big ; close thunder:hips:cool place=hall word=eleven
+Call me Mister Thunder, he said. | crowd thunder:up:cool,x1:hands:shock,x2:hands:shock place=hall do=hands face=shock ; close thunder:talk:cool place=hall word=thunder fx=zap
+Jiho touched his ear. He didn't want to, but he had to know. | close jiho:ear:scared place=hall fx=read
+Zero. He'd never seen a zero before. | close thunder:hips:cool place=hall tags=thunder:0% feel=hush
+The desk was a four. | thing thing=homework tface=flat place=class tags=thing:4%
+You can't tell him, said Taeo. He signs our papers. | street taeo:talk:scared,jiho:shrug:scared,yuna:hands:scared place=class
+So nobody told him. And he had ideas. | close thunder:up:star place=class ; street thunder:talk:star,jiho:stand:dead,mina:stand:dead place=class word=ideas
+He wanted smoke. He wanted a horse. He wanted to come down from the ceiling. | thing thunder:point:star thing=cow tface=flat tsize=2.0 place=stage ; float thunder:fall:star place=stage word=ceiling
+We said no to the horse. We could only get a cow. | street jiho:shrug:scared,yuna:shrug:scared place=class ; thing thing=cow tface=shut tsize=1.5 place=class word=cow
+On Friday, he came down from the ceiling. | fans do=hands face=shock ; float thunder:fall:scream place=stage word=ceiling
+Fast. | street thunder:lie:dizzy place=stage fx=boom
+Nobody said anything. You could hear a pigeon think. | fans do=stand face=shock fx=dead ; thing thing=pigeon tface=flat place=street word=pigeon time=night
+Then a very small voice in the front row said, that's my grandpa. | close x1:up:star place=street time=night feel=calm
+And he got up. He fixed his glasses. | close thunder:stand:sad place=stage ; close thunder:stand:mad place=stage word=glasses
+And he played those drums like they owed him money. | close thunder:drum:yell place=stage fx=shake ; fans do=cheer face=star word=money
+The windows shook. The teachers screamed. The cow danced. | crowd x1:cheer:scream,x2:cheer:scream,x3:cheer:star place=stage do=cheer face=star ; thing thing=cow tface=star tmove=dance tsize=2.0 place=stage word=cow fx=party
+The rice cake lady threw her visor. She never throws her visor. | close auntie:cheer:star place=stage fx=party
+Jiho looked again. Zero. Ten. Sixty. Then it said one thousand. | close jiho:ear:shock place=stage fx=read ; close thunder:drum:star place=stage tags=thunder:0>1000 word=ten sfx=inflate
+And on Monday he was the principal again. No running in the hallway. | street principal:fold:mad place=hall time=day ; close principal:talk:mad place=hall word=running
+Nobody runs in the hallway now. | empty place=hall
+Everybody dances. | crowd x1:dance:grin,x2:dance:grin,x3:dance:grin place=hall do=dance face=grin
+We still don't have our drums back. | street bin:shrug:sad,jiho:shrug:sad place=class
+But every night, at ten o'clock, there's thunder in his house. And there isn't one cloud. | empty place=street time=night feel=hush ; huge jiho:stand:shock,bin:stand:shock thing=cow tface=star tsize=12 tmove=dance place=street time=night word=cloud fx=zap

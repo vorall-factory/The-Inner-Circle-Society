@@ -1,0 +1,55 @@
+title: The Whole School Likes the SAME Person 💘
+seconds: 170
+look: spring
+idea: Jiho can see who everybody likes. This morning, every single heart has the same name in it.
+thumb: jiho:ear:shock,auntie:hips:smug tags=auntie:♥_BIN
+In this town, Jiho can see who you like. You can't hide it. | crowd jiho:ear:smug,x1:hands:shock,x2:hands:scared fx=read tags=x1:♥_MINA,x2:♥_NOODLES ; close jiho:ear:smug fx=read word=hide
+It's a little pink heart, right over your head, with a name in it. | street x3:stand:happy,x4:wave:happy tags=x3:♥_TAEO,x4:♥_HIS_DOG
+He never says anything. He's a gentleman. He only laughs. | close jiho:shrug:smug ; street jiho:lie:grin,mina:fold:mad word=laughs
+Taeo's heart says fried chicken. It's said that since he was three. | close taeo:hold:star tags=taeo:♥_CHICKEN ; thing taeo:cheer:star thing=chicken tface=happy word=three
+Mina's says nothing. Mina has work to do. | close mina:fold:mad ; street mina:dance:mad place=class word=work
+The principal likes a sandwich he had in the summer. He still thinks about it. | close principal:stand:sad place=hall tags=principal:♥_SANDWICH ; thing principal:up:cry thing=sandwich tface=star place=class word=still
+And Dojin's says Dojin. Of course it does. | close dojin:hips:smug place=hall tags=dojin:♥_DOJIN
+Then came Monday. | empty place=hall feel=hush
+Jiho walked into school, and he touched his ear. | street jiho:walk:happy place=hall ; close jiho:ear:happy place=hall fx=read word=touched
+The first girl had a heart. It said Bin. | street x1:stand:happy place=hall tags=x1:♥_BIN
+The second girl. Bin. The boy with the trumpet. Bin. | close x3:stand:happy place=hall tags=x3:♥_BIN ; close x2:stand:star place=hall tags=x2:♥_BIN word=boy
+The principal. Bin. | close principal:fold:mad place=hall tags=principal:♥_BIN feel=hush
+The whole hallway was full of little pink hearts, and all of them had the same name. | crowd x1:stand:star,x2:stand:star,x3:stand:star place=hall tags=all:♥_BIN face=star
+And Bin? Bin was asleep. In his locker. | thing thing=locker tface=shut place=hall ; close bin:stand:proud place=hall word=asleep sfx=snore
+What did you do? said Jiho. | street jiho:talk:shock,bin:stand:proud place=hall
+Bin opened one eye. I got here early, he said. | close bin:stand:smug place=hall ; close bin:talk:smug place=hall word=early
+Nobody believed that. | street jiho:fold:flat,mina:fold:flat,taeo:fold:flat place=hall
+At lunch, there were forty people around his table. They looked at him. He slept into his soup. | crowd bin:stand:proud,x1:cheer:star,x2:cheer:star place=class face=star ; close bin:lie:proud place=class word=soup
+Somebody clapped. | close x4:cheer:star place=class
+A girl asked for his autograph. He wrote it with his eyes closed. It said zzz. | street x3:hold:star,bin:hold:proud place=class ; close x3:cheer:star place=class word=zzz
+The trumpet boy wrote him a song. It has one note, and it's very long. | close x2:sing:star place=class ; street x2:sing:star,mina:fold:flat place=class word=long
+Dojin was not okay. | close dojin:hips:mad place=class ; street dojin:hands:scream place=hall word=okay
+He'd bought new shoes for Monday. Gold ones. Nobody looked. | thing dojin:point:mad thing=shoe tface=star place=hall ; crowd dojin:up:yell,x1:stand:star,x2:stand:star place=hall word=nobody
+So he put on a green hoodie. He lay down on the floor. He said, look, I'm sleeping too. | close dojin:stand:proud place=hall ; street dojin:lie:proud place=hall word=floor
+A pigeon sat on him. That was all. | thing thing=pigeon tface=flat place=hall tsize=1.2
+By Tuesday, it was the whole town. The bus stopped for Bin. The bank opened for Bin. | crowd auntie:cheer:star,x1:cheer:star,x2:cheer:star place=street tags=all:♥_BIN do=cheer face=star ; thing bin:stand:proud thing=bus tface=star tsize=2.6 place=street word=bus
+There was a statue of Bin. He was asleep in it. | thing x1:cheer:star,x2:cheer:star thing=statue tface=shut tsize=2.4 place=street
+They made a Bin day. On Bin day, you don't have to do anything. | crowd x1:lie:proud,x2:lie:proud,x3:lie:proud place=street do=lie face=proud ; fans do=stand face=proud place=stage word=anything
+The rice cakes were shaped like Bin. Taeo ate nine Bins. | close auntie:hips:smug place=street tags=auntie:♥_BIN ; close taeo:hold:star place=street word=nine
+This isn't normal, said Mina. Nobody likes anybody this much. | street mina:talk:mad,jiho:think:think place=class ; close mina:talk:mad place=class word=nobody
+And Yuna got very quiet. | close yuna:stand:scared place=class feel=hush
+Yuna? said everybody. | street jiho:hips:mad,mina:hips:mad,taeo:hips:mad place=class
+I made him a new headphone, said Yuna. The old one hummed. So I fixed it. | close yuna:talk:scared place=class ; thing yuna:hands:scared thing=boombox place=class word=fixed
+Now it hums on the outside. | close bin:stand:proud place=class fx=read
+It was a very small sound. You couldn't hear it. But it made you feel like the sun was on your face, and you'd had a good breakfast. | crowd x1:stand:proud,x2:stand:happy,x3:stand:happy place=street face=happy time=sunset feel=calm ; close auntie:stand:proud place=street time=sunset word=breakfast
+Jiho took off his headset and listened. He almost sat down. | close jiho:ear:think place=class ; close jiho:stand:proud place=class word=almost
+That's not a crush, said Jiho. That's a nap. | close jiho:talk:grin place=class
+They didn't like Bin. They were all just very, very tired. | street x1:stand:proud,x2:stand:proud,principal:stand:proud place=hall ; crowd x1:stand:cold,x2:stand:dead,x3:stand:dead place=hall face=dead word=tired
+So nobody turned it off. They turned it up. | close yuna:up:grin place=class ; close bin:stand:proud place=stage word=up fx=read
+And the whole town slept, for one day and one night. Right where they were. | empty place=street time=night feel=calm ; crowd x1:stand:proud,x2:stand:proud,auntie:stand:proud place=street time=night word=right sfx=snore
+Forty people slept on the crosswalk. The cars slept too. | crowd x1:lie:proud,x2:lie:proud,x3:lie:proud place=street time=night do=lie face=proud ; many x1:lie:proud thing=pigeon count=16 tface=shut tmove=still place=street time=night word=cars
+The principal slept on the stairs. Dojin slept in his gold shoes. He looked nice, actually. | close principal:lie:proud place=hall time=night ; close dojin:stand:proud place=hall time=night word=dojin
+In the morning, everybody woke up, and all the hearts were different again. | crowd x1:cheer:happy,x2:cheer:happy,x3:wave:happy place=street time=morning tags=x1:♥_CATS,x2:♥_SOUP,x3:♥_MOM do=wave face=happy
+Mom. Cats. Soup. The bus driver likes the bus. | close x3:wave:happy place=street time=day tags=x3:♥_MOM ; thing x5:wave:happy thing=bus tface=happy tsize=2.6 place=street word=bus tags=thing:♥_YOU
+And Bin was awake, for the first time this year. | close bin:stand:shock place=street time=day fx=pop
+Did I miss something? he said. | street bin:talk:shock,jiho:shrug:smug,mina:shrug:smug place=street
+No, said Jiho. | close jiho:stand:smug place=street
+But there's one heart left that says Bin. Only one. It's a big one. | close jiho:ear:shock place=street time=sunset fx=read feel=hush
+The statue has it. | thing thing=statue tface=star tsize=2.2 place=street time=night tags=thing:♥_BIN feel=scary
+And this morning, the statue was two steps closer to his house. | huge bin:stand:shock thing=statue tface=star tsize=11 place=street time=night feel=scary

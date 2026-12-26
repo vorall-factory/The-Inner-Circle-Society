@@ -1,9 +1,9 @@
 """Google Drive, YouTube and Gmail access.
 
 Secrets (set once in GitHub -> Settings -> Secrets and variables -> Actions):
-  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  - the Vorall OAuth client (same one the other engines use)
-  DRIVE_REFRESH_TOKEN  - jimmy@voralltech.com: Drive (state files) + email reports
-  YT_REFRESH_TOKEN     - signed in with The Inner Circle Society channel selected
+  GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  - the OAuth client of this channel's own Google project
+  DRIVE_REFRESH_TOKEN  - jimmy@voralltech.com: Drive library + email notice
+  YT_REFRESH_TOKEN     - signed in with the K-Blox Town channel (@K-Bloxtown) selected
 """
 from __future__ import annotations
 
@@ -13,12 +13,13 @@ import os
 from email.mime.text import MIMEText
 import base64
 import time
-import datetime as dt
 
 from google.auth.exceptions import TransportError
 from google.oauth2.credentials import Credentials
+from . import guard
+from googleapiclient.errors import HttpError
 from googleapiclient.discovery import build
-from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload, MediaIoBaseUpload
+from googleapiclient.http import MediaFileUpload, MediaIoBaseUpload
 
 DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/gmail.send"]
 YT_SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube",
@@ -62,6 +63,11 @@ def _fresh(api: str, version: str, creds: Credentials):
     return build(api, version, credentials=creds, cache_discovery=False, static_discovery=True)
 
 
+def _q(name: str) -> str:
+    """A name inside a Drive search: an apostrophe (Cliff's Gang) must be escaped."""
+    return name.replace("\\", "\\\\").replace("'", "\\'")
+
+
 class Drive:
     def __init__(self, env: str = "DRIVE_REFRESH_TOKEN"):
         self._creds = _creds(env, DRIVE_SCOPES)
@@ -71,10 +77,11 @@ class Drive:
         return _fresh("drive", "v3", self._creds)
 
     def find_folder(self, name: str, parent: str | None = None) -> str | None:
-        q = f"name = '{name}' and mimeType = '{FOLDER}' and trashed = false"
+        q = f"name = '{_q(name)}' and mimeType = '{FOLDER}' and trashed = false"
         if parent:
             q += f" and '{parent}' in parents"
-        r = self.svc.files().list(q=q, fields="files(id)", supportsAllDrives=True,
+        # two folders can have the same name (made in the same second): it is always the newest one, never by chance
+        r = self.svc.files().list(q=q, fields="files(id)", orderBy="createdTime desc", supportsAllDrives=True,
                                   includeItemsFromAllDrives=True).execute(num_retries=3)
         return r["files"][0]["id"] if r["files"] else None
 
@@ -85,48 +92,9 @@ class Drive:
         return self.svc.files().create(body={"name": name, "mimeType": FOLDER, "parents": [parent]},
                                        fields="id", supportsAllDrives=True).execute(num_retries=3)["id"]
 
-    def list_tree(self, folder_id: str) -> list[dict]:
-        """All files under a folder (recursive), with size and video duration."""
-        out, stack = [], [(folder_id, "")]
-        while stack:
-            fid, fname = stack.pop()
-            token = None
-            while True:
-                r = self.svc.files().list(
-                    q=f"'{fid}' in parents and trashed = false", pageToken=token, pageSize=1000,
-                    fields="nextPageToken, files(id,name,mimeType,size,videoMediaMetadata(durationMillis))",
-                    supportsAllDrives=True, includeItemsFromAllDrives=True).execute(num_retries=3)
-                for f in r["files"]:
-                    if f["mimeType"] == FOLDER:
-                        stack.append((f["id"], f["name"]))
-                    else:
-                        f["folder"] = fname
-                        out.append(f)
-                token = r.get("nextPageToken")
-                if not token:
-                    break
-        return out
-
-    def download(self, file_id: str, dest: str) -> str:
-        if os.path.exists(dest):
-            return dest
-        req = self.svc.files().get_media(fileId=file_id, supportsAllDrives=True)
-        with open(dest + ".part", "wb") as fh:
-            dl = MediaIoBaseDownload(fh, req, chunksize=32 * 1024 * 1024)
-            done = False
-            while not done:
-                _, done = dl.next_chunk(num_retries=5)
-        os.replace(dest + ".part", dest)
-        return dest
 
     def read_json(self, folder_id: str, name: str, default):
-        return patiently(lambda: self._read_json_once(folder_id, name, default))
-
-    def write_json(self, folder_id: str, name: str, obj):
-        return patiently(lambda: self._write_json_once(folder_id, name, obj))
-
-    def _read_json_once(self, folder_id: str, name: str, default):
-        r = self.svc.files().list(q=f"name = '{name}' and '{folder_id}' in parents and trashed = false",
+        r = self.svc.files().list(q=f"name = '{_q(name)}' and '{folder_id}' in parents and trashed = false",
                                   fields="files(id)", supportsAllDrives=True,
                                   includeItemsFromAllDrives=True).execute(num_retries=3)
         if not r["files"]:
@@ -134,22 +102,45 @@ class Drive:
         data = self.svc.files().get_media(fileId=r["files"][0]["id"]).execute(num_retries=3)
         return json.loads(data)
 
-    def upload_file(self, path: str, folder_id: str, mimetype: str = "video/mp4") -> str:
-        media = MediaFileUpload(path, mimetype=mimetype, resumable=True, chunksize=32 * 1024 * 1024)
-        req = self.svc.files().create(body={"name": os.path.basename(path), "parents": [folder_id]},
-                                      media_body=media, fields="id", supportsAllDrives=True)
+
+    def upload_file(self, folder_id: str, path: str, name: str, mime: str) -> str:
+        """Upload a file (a video, a PDF) into a folder; a file with the same name there is replaced."""
+        media = MediaFileUpload(path, mimetype=mime, chunksize=64 * 1024 * 1024, resumable=True)
+        safe = name.replace("'", "")
+        r = self.svc.files().list(q=f"name = '{safe}' and '{folder_id}' in parents and trashed = false",
+                                  fields="files(id)", supportsAllDrives=True,
+                                  includeItemsFromAllDrives=True).execute(num_retries=3)
+        if r["files"]:
+            req = self.svc.files().update(fileId=r["files"][0]["id"], media_body=media, fields="id",
+                                          supportsAllDrives=True)
+        else:
+            req = self.svc.files().create(body={"name": safe, "parents": [folder_id]}, media_body=media,
+                                          fields="id", supportsAllDrives=True)
         resp = None
         while resp is None:
             _, resp = req.next_chunk(num_retries=5)
         return resp["id"]
 
+    def list_files(self, folder_id: str) -> list[dict]:
+        found, token = [], None
+        while True:
+            r = self.svc.files().list(q=f"'{folder_id}' in parents and trashed = false", fields="nextPageToken,files(id,name)",
+                                      orderBy="name", pageSize=1000, pageToken=token).execute(num_retries=3)
+            found += r["files"]
+            if not (token := r.get("nextPageToken")):
+                return found
+
+    def download(self, file_id: str, path: str):
+        with open(path, "wb") as f:
+            f.write(self.svc.files().get_media(fileId=file_id, supportsAllDrives=True).execute(num_retries=3))
+
     def delete(self, file_id: str):
         self.svc.files().delete(fileId=file_id, supportsAllDrives=True).execute(num_retries=3)
 
-    def _write_json_once(self, folder_id: str, name: str, obj):
+    def write_json(self, folder_id: str, name: str, obj):
         body = io.BytesIO(json.dumps(obj, indent=1).encode())
         media = MediaIoBaseUpload(body, mimetype="application/json", resumable=False)
-        r = self.svc.files().list(q=f"name = '{name}' and '{folder_id}' in parents and trashed = false",
+        r = self.svc.files().list(q=f"name = '{_q(name)}' and '{folder_id}' in parents and trashed = false",
                                   fields="files(id)", supportsAllDrives=True,
                                   includeItemsFromAllDrives=True).execute(num_retries=3)
         if r["files"]:
@@ -170,67 +161,25 @@ def send_email(to: str, subject: str, html: str):
 # ---------------------------------------------------------------- YouTube
 
 def safe_meta(meta: dict) -> dict:
-    """Title and description YouTube will accept: no < or >, title 1-100 chars, description under 5000 bytes, no hashtags, no tags."""
+    """Title/description/tags YouTube will accept: no < or >, title 1-100 chars, description under 5000 bytes."""
     import re as _re
     def clean(t):
         t = _re.sub(r"</?[A-Za-z][^<>]*>", "", str(t or ""))
         return _re.sub(r"\s*>\s*", " over ", _re.sub(r"\s*<\s*", " under ", t))
     m = dict(meta)
-    title = _re.sub(r"\s+", " ", no_hashtags(clean(m.get("title")))).strip()[:100].strip()
+    title = _re.sub(r"\s+", " ", clean(m.get("title"))).strip()[:100].strip()
     m["title"] = title or "New video"
-    desc = no_hashtags(clean(m.get("description")))
+    desc = clean(m.get("description"))
     while len(desc.encode("utf-8")) > 4900:
         desc = desc[:-200]
     m["description"] = desc
-    m["tags"] = []                             # OWNER RULE (Dec 25, 2026): no tags on any video
+    m["tags"] = []                             # OWNER RULE: no tags, like the biggest channels in this style
     return m
 
 
-# OWNER RULE (Dec 25, 2026, all channels): no tags and no hashtags on any video, only a brief description. This is the last
-# step before YouTube, so it holds whatever the AI writes.
-def no_hashtags(text: str) -> str:
-    """Takes every #word out (a # inside a link and a number like #1 stay)."""
-    import re as _re
-    t = _re.sub(r"(?<![\w/&?=.-])#[^\W\d]\w*", "", str(text or ""))
-    t = _re.sub(r"[ \t]{2,}", " ", t)
-    return _re.sub(r"\n{3,}", "\n\n", "\n".join(line.strip() for line in t.split("\n"))).strip()
 
-
-def is_short(snippet: dict) -> bool:
-    """A Short has the link to its full video in the description (the older ones have #shorts in the title)."""
-    return "#shorts" in snippet.get("title", "").lower() or "youtu.be/" in snippet.get("description", "")
-
-
-def brief(text: str, most: int = 320) -> str:
-    """The first few sentences: a description is short."""
-    import re as _re
-    out = ""
-    for x in _re.split(r"(?<=[.!?])\s+", " ".join(str(text or "").split())):
-        if out and len(out) + len(x) + 1 > most:
-            break
-        out = f"{out} {x}".strip()
-    return out if len(out) <= most + 200 else out[:most].rsplit(" ", 1)[0] + "…"
-
-# ---------------------------------------------------------------- crash protection
-# Errors that trying again today can't fix: an expired login or a used-up YouTube limit.
-FATAL = ("invalid_grant", "quotaexceeded", "uploadlimitexceeded", "youtubesignuprequired", "insufficientpermissions",
-         "insufficient authentication scopes", "accountsuspended", "channelclosed")
-
-
-def is_fatal(err) -> bool:
-    return any(w in str(err).lower() for w in FATAL)
-
-
-def patiently(step, tries: int = 4):
-    """A small step that must not be lost: tried again for a few minutes when Google has a hiccup."""
-    for i in range(1, tries + 1):
-        try:
-            return step()
-        except Exception as e:
-            if i == tries or is_fatal(e):
-                raise
-            print(f"[safety] {str(e)[:150]} - trying again")
-            time.sleep(20 * i)
+class NoRoom(Exception):
+    """The channel has used up its uploads for now (YouTube counts them over 24 hours)."""
 
 
 class YouTube:
@@ -245,177 +194,75 @@ class YouTube:
         r = self.svc.channels().list(part="snippet,contentDetails", mine=True).execute(num_retries=3)
         return r["items"][0]
 
-    def comment_threads(self, channel_id: str, page_token: str | None = None) -> dict:
-        """One page (up to 100) of comment threads on all the channel's videos, newest first."""
-        return self.svc.commentThreads().list(
-            part="snippet,replies", allThreadsRelatedToChannelId=channel_id, maxResults=100,
-            order="time", textFormat="plainText", pageToken=page_token).execute(num_retries=3)
-
-    def thread_replies(self, parent_id: str) -> list[dict]:
-        r = self.svc.comments().list(part="snippet", parentId=parent_id, maxResults=100,
-                                     textFormat="plainText").execute(num_retries=3)
-        return r.get("items", [])
-
-    def reply(self, parent_id: str, text: str) -> str:
-        r = self.svc.comments().insert(part="snippet", body={
-            "snippet": {"parentId": parent_id, "textOriginal": text}}).execute(num_retries=2)
-        return r["id"]
-
-    def video_titles(self, ids: list[str]) -> dict[str, str]:
-        out = {}
-        for i in range(0, len(ids), 50):
-            r = self.svc.videos().list(part="snippet", id=",".join(ids[i:i + 50])).execute(num_retries=3)
-            out |= {v["id"]: v["snippet"]["title"] for v in r.get("items", [])}
-        return out
-
-    def top_titles(self, n: int = 12, scan: int = 150) -> list[str]:
-        """Titles of the channel's most-viewed recent uploads (style examples for Gemini)."""
-        uploads = self.channel()["contentDetails"]["relatedPlaylists"]["uploads"]
-        ids, token = [], None
-        while len(ids) < scan:
-            r = self.svc.playlistItems().list(part="contentDetails", playlistId=uploads,
-                                              maxResults=50, pageToken=token).execute(num_retries=3)
-            ids += [i["contentDetails"]["videoId"] for i in r["items"]]
-            token = r.get("nextPageToken")
-            if not token:
-                break
-        vids = []
-        for i in range(0, len(ids), 50):
-            r = self.svc.videos().list(part="snippet,statistics", id=",".join(ids[i:i + 50])).execute(num_retries=3)
-            vids += r["items"]
-        vids.sort(key=lambda v: int(v["statistics"].get("viewCount", 0)), reverse=True)
-        return [v["snippet"]["title"] for v in vids[:n]]
-
-    def video_at(self, when, minutes: int = 5) -> dict | None:
-        """{"id", "title"} of the channel's full video (not a Short) set to go public at that time, or None."""
-        uploads = self.channel()["contentDetails"]["relatedPlaylists"]["uploads"]
-        ids = [i["contentDetails"]["videoId"] for i in self.svc.playlistItems().list(
-            part="contentDetails", playlistId=uploads, maxResults=50).execute(num_retries=3).get("items", [])]
-        for v in self.svc.videos().list(part="status,snippet", id=",".join(ids)).execute(num_retries=3).get("items", []) if ids else []:
-            at = v["status"].get("publishAt")
-            if (at and not is_short(v["snippet"])
-                    and abs((dt.datetime.fromisoformat(at.replace("Z", "+00:00")) - when).total_seconds()) <= minutes * 60):
-                return {"id": v["id"], "title": v["snippet"]["title"]}
-        return None
-
-    def upload(self, path: str, meta: dict, publish_at_iso: str, **k) -> str:
-        """The video is already made, so when an upload stops only the upload is tried again. Before each new try it looks
-        whether YouTube got the video after all - never two copies."""
-        for n in (1, 2, 3):
-            try:
-                return self._upload_once(path, meta, publish_at_iso, **k)
-            except Exception as e:
-                if n == 3 or is_fatal(e):
-                    raise
-                print(f"[safety] upload stopped ({str(e)[:150]}) - trying the upload again")
-                time.sleep(60 * n)
-                if not is_short(meta):
-                    got = patiently(lambda: self.video_at(dt.datetime.fromisoformat(publish_at_iso.replace("Z", "+00:00"))))
-                    if got and got["title"] == safe_meta(meta)["title"]:
-                        print("[safety] YouTube already has it")
-                        return got["id"]
-
-    def _upload_once(self, path: str, meta: dict, publish_at_iso: str, category_id: str = "10",
+    def upload(self, path: str, meta: dict, publish_at_iso: str | None, category_id: str = "10",
                ai_disclosure: bool = False, notify: bool = True) -> str:
+        """publish_at_iso: scheduled public video. None: an UNLISTED video (website library), live at once."""
+        guard.words(meta.get("title"), meta.get("description"))          # the last guardrail before YouTube
+        if not guard.room(self):
+            raise NoRoom(f"[guard] {guard.MOST} uploads in 24 hours are enough")
         meta = safe_meta(meta)                     # YouTube rejects < > and over-long titles
+        status = {"privacyStatus": "private", "publishAt": publish_at_iso} if publish_at_iso else {"privacyStatus": "unlisted"}
         body = {
             "snippet": {"title": meta["title"], "description": meta["description"],
-                        "tags": meta["tags"], "categoryId": category_id,
-                        "defaultLanguage": "en", "defaultAudioLanguage": "en"},
-            "status": {"privacyStatus": "private", "publishAt": publish_at_iso,
-                       "selfDeclaredMadeForKids": False, "containsSyntheticMedia": ai_disclosure},
+                        "tags": meta["tags"], "categoryId": category_id},
+            "status": status | {"selfDeclaredMadeForKids": False, "containsSyntheticMedia": ai_disclosure},
         }
         media = MediaFileUpload(path, chunksize=64 * 1024 * 1024, resumable=True, mimetype="video/mp4")
         req = self.svc.videos().insert(part="snippet,status", body=body, media_body=media,
                                        notifySubscribers=notify)
         resp = None
-        while resp is None:
-            _, resp = req.next_chunk(num_retries=5)
+        try:
+            while resp is None:
+                _, resp = req.next_chunk(num_retries=5)
+        except HttpError as e:
+            if "exceeded the number of videos" in str(e) or "uploadLimitExceeded" in str(e):
+                raise NoRoom("YouTube takes no more videos from this channel today") from None
+            raise
         return resp["id"]
 
-    def search_popular(self, query: str, published_after: str, max_results: int = 25,
-                       duration: str = "any") -> list[dict]:
-        """Videos for a search, most-viewed first, with their view counts (costs ~101 quota units)."""
-        r = self.svc.search().list(part="snippet", q=query, type="video", order="viewCount",
-                                   publishedAfter=published_after, relevanceLanguage="en", regionCode="US",
-                                   maxResults=max_results, videoDuration=duration,
-                                   safeSearch="moderate").execute(num_retries=3)
-        ids = [i["id"]["videoId"] for i in r.get("items", []) if i.get("id", {}).get("videoId")]
-        if not ids:
-            return []
-        v = self.svc.videos().list(part="snippet,statistics,contentDetails", id=",".join(ids)).execute(num_retries=3)
-        out = []
-        for it in v.get("items", []):
-            st = it.get("statistics", {})
-            out.append({"id": it["id"], "title": it["snippet"]["title"], "channel": it["snippet"]["channelTitle"],
-                        "published": it["snippet"]["publishedAt"][:10], "views": int(st.get("viewCount", 0)),
-                        "likes": int(st.get("likeCount", 0)), "comments": int(st.get("commentCount", 0)),
-                        "duration": it.get("contentDetails", {}).get("duration", ""),
-                        "description": it["snippet"].get("description", "")[:300]})
-        out.sort(key=lambda x: x["views"], reverse=True)
-        return out
+    def video_at(self, when, minutes: int = 5) -> dict | None:
+        """{"id", "title"} of the channel's own video set to go public at that time, or None."""
+        import datetime as _dt
+        uploads = self.channel()["contentDetails"]["relatedPlaylists"]["uploads"]
+        ids = [i["contentDetails"]["videoId"] for i in self.svc.playlistItems().list(
+            part="contentDetails", playlistId=uploads, maxResults=50).execute(num_retries=3).get("items", [])]
+        for v in self.svc.videos().list(part="status,snippet", id=",".join(ids)).execute(num_retries=3).get("items", []) if ids else []:
+            at = v["status"].get("publishAt")
+            if at and abs((_dt.datetime.fromisoformat(at.replace("Z", "+00:00")) - when).total_seconds()) <= minutes * 60:
+                return {"id": v["id"], "title": v["snippet"]["title"]}
+        return None
 
-    def set_thumbnail(self, video_id: str, jpg: str):
-        self.svc.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(jpg, mimetype="image/jpeg")).execute(num_retries=3)
+    def thumbnail(self, video_id: str, file: str) -> bool:
+        """The Short's thumbnail. YouTube takes it only once it has finished working on the video: False = try again later."""
+        r = self.svc.videos().list(part="status", id=video_id).execute(num_retries=3).get("items") or []
+        if not r or r[0]["status"].get("uploadStatus") != "processed":
+            return False
+        self.svc.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(file, mimetype="image/jpeg")).execute(num_retries=2)
+        return True
 
-    def add_to_playlist(self, video_id: str, playlist_id: str):
-        self.svc.playlistItems().insert(part="snippet", body={"snippet": {
-            "playlistId": playlist_id, "resourceId": {"kind": "youtube#video", "videoId": video_id}}}).execute(num_retries=3)
+    def rename(self, video_id: str, title: str) -> None:
+        """A new title for a video that is not public yet."""
+        try:
+            guard.words(title)
+        except guard.Stop as e:
+            print(e)
+            return
+        r = self.svc.videos().list(part="snippet,status", id=video_id).execute(num_retries=3).get("items") or []
+        if not r or r[0]["status"].get("privacyStatus") != "private":
+            return
+        s = r[0]["snippet"]
+        keep = {k: s[k] for k in ("description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage") if k in s}
+        self.svc.videos().update(part="snippet", body={"id": video_id, "snippet": keep | {"title": title}}).execute(num_retries=3)
 
-    def views(self, video_ids: list[str]) -> dict[str, int]:
-        out = {}
-        for i in range(0, len(video_ids), 50):
-            r = self.svc.videos().list(part="statistics", id=",".join(video_ids[i:i + 50])).execute(num_retries=3)
-            out |= {v["id"]: int(v["statistics"].get("viewCount", 0)) for v in r["items"]}
-        return out
+    def move(self, video_id: str, publish_at_iso: str) -> None:
+        """A new time for a video that is not public yet."""
+        now = self.status(video_id)
+        if now.get("privacyStatus") != "private" or not now.get("publishAt"):
+            return
+        keep = {k: now[k] for k in ("selfDeclaredMadeForKids", "containsSyntheticMedia", "embeddable", "license", "publicStatsViewable") if k in now}
+        self.svc.videos().update(part="status", body={"id": video_id, "status": keep | {"privacyStatus": "private", "publishAt": publish_at_iso}}).execute(num_retries=3)
 
-    def ensure_playlist(self, title: str, description: str = "") -> str:
-        """Find a playlist on the channel by title, or create it (public)."""
-        token = None
-        while True:
-            r = self.svc.playlists().list(part="snippet", mine=True, maxResults=50, pageToken=token).execute(num_retries=3)
-            for pl in r["items"]:
-                if pl["snippet"]["title"].strip().lower() == title.strip().lower():
-                    return pl["id"]
-            token = r.get("nextPageToken")
-            if not token:
-                break
-        return self.svc.playlists().insert(part="snippet,status", body={
-            "snippet": {"title": title, "description": description},
-            "status": {"privacyStatus": "public"}}).execute(num_retries=3)["id"]
-
-    def channel_playlist(self, old_ids=()) -> tuple[str, list[str]]:
-        """The channel's one playlist: titled exactly as the channel, with the channel's own description.
-        Reuses (and renames) a playlist the bot made before, so no duplicate is created.
-        Returns (playlist id, titles of any other playlists the bot made earlier that are still there)."""
-        ch = self.channel()["snippet"]
-        title = ch["title"].strip()[:150]
-        desc = (ch.get("description") or "").replace("<", "").replace(">", "")[:4900]
-        mine, token = [], None
-        while True:
-            r = self.svc.playlists().list(part="snippet", mine=True, maxResults=50, pageToken=token).execute(num_retries=3)
-            mine += r["items"]
-            token = r.get("nextPageToken")
-            if not token:
-                break
-        old = [p for p in mine if p["id"] in set(old_ids)]
-        same = [p for p in mine if p["snippet"]["title"].strip().lower() == title.lower()]
-        keep = (same or old or [None])[0]
-        if keep is None:
-            pid = self.svc.playlists().insert(part="snippet,status", body={
-                "snippet": {"title": title, "description": desc},
-                "status": {"privacyStatus": "public"}}).execute(num_retries=3)["id"]
-        else:
-            pid = keep["id"]
-            sn = keep["snippet"]
-            if sn["title"] != title or (sn.get("description") or "") != desc:
-                self.svc.playlists().update(part="snippet", body={"id": pid, "snippet": {
-                    "title": title, "description": desc}}).execute(num_retries=3)
-        leftover = [p["snippet"]["title"] for p in old if p["id"] != pid]
-        return pid, leftover
-
-    def processing_status(self, video_id: str) -> str:
-        r = self.svc.videos().list(part="processingDetails,status", id=video_id).execute(num_retries=3)
-        if not r["items"]:
-            return "missing"
-        return r["items"][0].get("processingDetails", {}).get("processingStatus", "unknown")
+    def status(self, video_id: str) -> dict:
+        """{"privacyStatus": ..., "publishAt": ...} of a video, {} if it is gone."""
+        r = self.svc.videos().list(part="status", id=video_id).execute(num_retries=3)
+        return r["items"][0]["status"] if r.get("items") else {}

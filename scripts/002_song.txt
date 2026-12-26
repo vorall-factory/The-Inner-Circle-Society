@@ -1,0 +1,54 @@
+title: Yuna Wrote a Song Nobody Can STOP 🎵
+seconds: 170
+look: spring
+idea: The new song is so good that the whole town starts dancing. The problem is that nobody can stop.
+thumb: jiho:hands:scream,principal:dance:star tags=principal:♥_SONG
+In this town, one song is not allowed anymore. And it's my friend's fault. | band do=dance fx=party ; close yuna:shrug:scared place=stage word=fault
+Her name is Yuna. She's the smallest one in the band, and she writes all the songs. | street yuna:wave:happy,mina:hips:happy,taeo:hold:happy place=class ; close yuna:think:think place=class word=songs
+One night she wrote a new one. It took her four minutes. | thing yuna:stand:grin thing=homework place=class time=night ; close yuna:cheer:star place=class time=night word=four
+She played it for Taeo. Taeo put down his chicken. | street yuna:hold:happy,taeo:hold:happy place=class time=day ; close taeo:stand:shock place=class word=put feel=hush
+Taeo never puts down his chicken. | thing thing=chicken tface=flat tsize=1.3 place=class
+His foot started first. Then his knee. Then all of Taeo. | street taeo:stand:shock,yuna:hands:shock place=class ; street taeo:dance:shock,yuna:hands:shock place=class word=knee
+I'm not doing this, he said. | close taeo:dance:scream place=class
+Mina came in to see what was wrong. Now there were two of them. | street mina:stand:mad,taeo:dance:scream place=hall ; street mina:dance:shock,taeo:dance:dizzy place=hall word=two
+What is this? said Mina. It's only the first part, said Yuna. There's a second part. | street mina:dance:shock,yuna:shrug:scared,taeo:dance:dizzy place=hall ; close yuna:talk:scared place=hall word=second
+The second part was better. That was very bad news. | street mina:dance:star,taeo:dance:star place=hall ; close mina:dance:scream place=hall word=bad
+Yuna turned it off. They kept going. | close yuna:hands:shock place=hall ; street mina:dance:scream,taeo:dance:cry place=hall word=going
+It was in their heads. And then Taeo opened the window. | close mina:dance:dizzy place=hall fx=read ; close taeo:dance:scream place=class word=window
+That was the mistake. | empty place=street feel=hush
+The rice cake lady heard it. She did a spin with a full pot. She didn't spill one drop. | close auntie:stand:shock place=street ; close auntie:dance:cool place=street word=spin fx=flip
+The mailman heard it. The police heard it. A man in the bathtub heard it, and he came out too. | crowd x1:dance:shock,x2:dance:scream,x3:dance:star do=dance face=shock ; street x4:dance:scream,x5:dance:scream word=bathtub
+A wedding heard it, and a funeral for a goldfish. Now they were the same party. | crowd auntie:dance:star,x6:dance:grin,x7:dance:cry do=dance face=grin place=street ; many auntie:dance:star thing=fish count=14 tmove=dance tface=star place=street word=goldfish
+The bus went by. It was going left, left, right, left. | thing x3:dance:scream thing=bus tface=dizzy tmove=dance tsize=2.6 place=street
+At school, the principal stood on his desk. | up principal:up:yell place=class ; close principal:talk:mad place=class word=desk
+There is no dancing in my school, he said. And his arms went up. | close principal:talk:mad place=class ; street principal:dance:scream place=class word=arms
+He was very good at it. Nobody was happy about that. | street principal:dance:star,dojin:fold:flat place=class ; close dojin:hips:flat place=class word=nobody
+By three o'clock, the whole town was dancing. All the same steps. | crowd place=street auntie:dance:star,principal:dance:star,x1:dance:grin do=dance face=star ; many jiho:hands:shock thing=pigeon count=22 tmove=dance word=same
+The pigeons too. | many mina:dance:scream thing=pigeon count=26 tmove=dance tface=star
+At five, they danced to the supermarket. At six, they danced home. Nobody could open a door, because the arms were busy. | run x1:dance:scream,auntie:dance:star place=street time=sunset ; crowd x1:dance:cry,x2:dance:dizzy place=street time=sunset do=dance face=dizzy word=home
+Taeo tried to eat. He missed eleven times. | thing taeo:dance:cry thing=burger tmove=bounce place=class time=day ; close taeo:dance:cry place=class word=missed
+Only Jiho was standing still. | street jiho:stand:scared,x1:dance:star,x2:dance:star ; close jiho:stand:scared word=still
+Because Jiho had his headset on, and it was broken. He'd never told anybody. | close jiho:shrug:smug feel=calm
+So he touched his ear, and he looked. Over every head there was the same number. | close jiho:ear:mad fx=read ; crowd jiho:ear:shock,x1:dance:dizzy,x2:dance:dizzy tags=all:100% do=dance face=dizzy word=number
+A hundred. Everybody was the coolest they had ever been. And they all wanted to sit down. | crowd jiho:hands:shock,principal:dance:cry,auntie:dance:cry tags=all:100% do=dance face=cry
+We need another song, said Jiho. One that's worse. | street jiho:talk:mad,yuna:dance:cry ; close yuna:dance:shock word=worse
+I don't write bad songs, said Yuna. She was dancing, but she was very serious. | close yuna:dance:mad
+Then who does? | street jiho:shrug:think,yuna:dance:mad feel=hush
+They both looked at Dojin. | up dojin:strut:cool place=street feel=big ; close dojin:hips:smug word=dojin
+Dojin had a song. It was about Dojin. It was called Dojin. | close dojin:sing:cool place=stage ; band do=dance led=DOJIN word=called dojin:sing:cool
+His mother has it as her ringtone. She didn't ask for it. | thing dojin:hips:proud thing=phone tface=flat place=class
+He'd been waiting for this his whole life. | close dojin:cheer:star place=stage
+They put him on the big stage, in front of everybody. | fans do=dance face=dizzy ; street dojin:strut:cool place=stage word=front
+He sang one word. | close dojin:sing:yell place=stage
+The principal's left arm stopped. | street principal:up:shock place=stage fx=dead feel=hush
+He sang two words. All the pigeons left the town. | street dojin:sing:yell place=stage ; many jiho:stand:shock thing=pigeon count=26 tmove=float tface=dizzy place=street word=pigeons
+He sang the whole song. It has nine verses. | close dojin:sing:star place=stage fx=shake ; thing dojin:sing:star thing=clock tface=dizzy place=stage word=nine
+And one after the other, they stopped. They sat down on the ground. Somebody cried a little. | crowd x1:kneel:cry,x2:kneel:happy,auntie:kneel:dead place=street do=kneel face=dead time=sunset ; close x1:kneel:cry place=street time=sunset word=cried
+Thank you, said the principal. That was terrible. | street principal:hug:cry,dojin:stand:star place=stage ; close principal:talk:cry place=stage word=terrible
+My feet have feelings again, said Taeo. He went to look for his chicken. | street taeo:kneel:cry,mina:kneel:dead place=street time=sunset ; thing taeo:cheer:star thing=chicken tface=flat place=class word=chicken
+Dojin has it on a T-shirt now. | close dojin:hips:proud place=hall
+Yuna's song is in a box. The box is in another box. That one is under Bin, and Bin is asleep. | thing yuna:hips:mad thing=crate tface=flat place=class ; close bin:stand:proud place=class word=bin sfx=snore
+Nobody has heard it since. | empty place=class time=night feel=hush
+But sometimes, at night, Bin's foot moves. | close bin:stand:proud place=class time=night ; street bin:dance:proud place=class time=night word=foot
+And last night, far away on the hill, a light went on. | up jiho:stand:shock,yuna:hands:shock thing=boombox place=street time=night feel=scary
+And the tower started with its left foot. | huge yuna:hands:shock,jiho:hands:shock thing=boombox tface=happy tsize=13 tmove=dance place=street time=night fx=shake

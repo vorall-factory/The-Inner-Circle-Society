@@ -1,253 +1,248 @@
-"""Writes the video: narration split into illustrated scenes, plus the Short, thumbnail and YouTube texts."""
+"""Writes a new story of K-Blox Town with Gemini: first every word, then the pictures. The stories in scripts/ are always the example."""
 from __future__ import annotations
 
+import json
 import re
 
-from .draw import SCENE_HELP, SCENES
-from . import plain, voices
-from .gemini import ask
+from . import director, gemini, season, stories
 
-PROMPT = """You write videos for the YouTube channel "{channel}".
-Style: like the best "animated explainer" channels: one calm, confident male narrator speaking directly to the viewer,
-simple hand-drawn stick-figure illustrations on cream paper, and ONE big caption on screen per scene
-(a short punchy line from what he is saying, with 1-3 key words underlined in red).
+BEST = "gemini-flash-latest"
+WORDS_A_SECOND = 3.25                # measured on the first videos, pauses included
 
-TODAY'S TOPIC: {topic}
-ANGLE: {angle}
-PILLAR: {pillar}
-THE VIEWER'S QUESTION: {question}
-Popular videos that prove demand (inspiration only, never copy them): {examples}
-
-Write a ~{minutes}-minute video: {words_lo}-{words_hi} words of narration in total, split into {scenes_lo}-{scenes_hi} scenes.
-
-STRUCTURE
-1. Hook (first 3-4 scenes, under 25 seconds): open with a question or a surprising truth that makes the viewer stop
-   and think about THEIR OWN life. No "welcome to the channel", no "in this video". Then promise what they'll understand.
-2. 4-6 sections, each with a short heading (these become YouTube chapters). Build the idea step by step:
-   what's happening, why it matters, what most people get wrong, what to do instead. Use small stories and
-   everyday examples ("Imagine a guy named..."), contrast old thinking vs new thinking.
-3. Once around the middle, ask viewers a direct question to answer in the comments.
-4. End: a powerful reflective close that ties back to the hook, then one natural line inviting them to subscribe
-   ("if this made you think, join the inner circle").
-{vorall_rule}
-
-{plain_rule}
-
-RULES
-- Speak to "you". Short sentences. Rhythm. Some one-line punches. American English.
-- Be honest and grounded: no invented statistics, studies, quotes or names of real people's claims. If you use a number,
-  it must be widely known and safe; otherwise say "many", "most", "a growing number".
-- No financial or investment advice (no "buy this", no promised returns), no get-rich-quick hype, no fearmongering.
-  Talk about AGI/ASI/UBI as possibilities and debates, not certainties.
-- Original writing only. Never reuse another creator's title, phrasing or structure.
-- Each scene: 1-3 sentences of narration (8-40 words).
-- caption: a short line the viewer READS (3-12 words), usually the key sentence of that scene, word for word or tightened.
-- underline: 1-3 consecutive words copied exactly from the caption (the key words), or "" for none.
-- kind: the drawing for the scene, from this list ONLY (pick what fits the meaning; use at least 14 different kinds;
-  don't use the same kind twice in a row):
-{kinds}
-- params: usually {{}}. For "crossroads" give {{"labels": ["TWO", "WORDS"]}} (max 8 letters each).
-  For "calendar" you may give {{"tired": true}}.
-- move: true for about 1 in 4 scenes, where motion adds meaning (walking, a chart growing, sand falling, a clock spinning,
-  someone walking out of a cage or through a door, the road ahead).
-- layout: "split" (drawing left, caption right) for most scenes; "top" (caption above the drawing) for about 1 in 6;
-  "center" (big caption only, no drawing; kind = "") for 3-5 punchline moments.
-
-ALSO WRITE
-- title: max 65 characters, curiosity + clear benefit, honest (no fake claims), no ALL CAPS words except AI/AGI/UBI/ASI.
-- Never use emoji or the characters < and > anywhere (the font can't draw emoji; YouTube rejects < >).
-- thumbnail: 2-5 huge words (different from the title, provoking), the word(s) to underline, and the best kind.
-- short: a stand-alone 40-55 second vertical Short on the same idea (95-125 words in 5-8 scenes), with its own hook
-  in the first sentence, ending with a line that makes people want the full video. Same scene fields (layout ignored).
-  Its title: max 70 characters.
-- youtube.description: 3 short paragraphs. Line 1 = a hook that repeats the main keyword naturally (it shows in search).
-  Then what the viewer will learn, then a question to comment on. No links (they're added separately).
-- youtube.hashtags: 3-5 hashtags, the first being the most searched one for this topic.
-- youtube.tags: 35-45 search phrases people type on YouTube to find exactly this topic (lowercase, no #).
-  Strictly about this video: no random, generic or unrelated words, no other creators' names.
-- youtube.hashtags must also be strictly about this video's topic.
-
-- voice: the narrator for THIS video, one of: {voices}. Use the main voice (am_echo) unless another clearly
-  suits this video better.
-
-Return JSON:
-{{"title": "...", "voice": "am_echo", "sections": [{{"heading": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...",
-   "kind": "...", "params": {{}}, "move": false, "layout": "split"}}]}}],
-  "thumbnail": {{"text": "...", "underline": "...", "kind": "..."}},
-  "short": {{"title": "...", "scenes": [{{"narration": "...", "caption": "...", "underline": "...", "kind": "...", "params": {{}}, "move": false}}]}},
-  "youtube": {{"description": "...", "hashtags": ["#..."], "tags": ["..."]}},
-  "vorall_mention": true/false}}
-"""
-
-VORALL_YES = """
-VORALL TECHNOLOGIES (do this once, naturally, near the end before the close - never as an ad break):
-one or two scenes where the narrator says that if you have an idea for an app, a website or software and don't know
-how to build it, Vorall Technologies builds exactly that, and they can find them at voralltech.com. Make it feel like
-a helpful tip that follows from the video's message. Caption like "Got an idea? Let's build it." with kind "build_app".
-Set vorall_mention to true."""
-VORALL_NO = """
-Do NOT mention Vorall Technologies or any company or product promotion in the narration. Set vorall_mention to false."""
+SHOW = """YOU WRITE FOR "K-BLOX TOWN": crazy, silly stories on YouTube Shorts for teens who love K-pop, told by one narrator.
+- The world is a real Korean town: a street with shops and signs, cherry trees, a red snack cart, a hill with a tower, a school with a classroom and a hallway, and a big show stage with lights and thousands of light sticks. Everybody who lives there is Korean.
+- The band is called K-Blox. All five go to the same high school.
+- JIHO sings. He is cool and a little too curious. When he touches his ear he sees a number over everybody's head: how cool they are, in percent. Sometimes he sees a small pink heart instead, with the name of who (or what food) that person likes.
+- The numbers are always a surprise: the loud cool people have a two, the shy ones and the odd ones are very high, the rice cake lady is a thousand, and things and animals have numbers too.
+- MINA dances, she is the leader and always right. TAEO raps and is always eating. BIN plays the drums and sleeps everywhere, also standing up. YUNA is the youngest and writes the songs, and she builds strange machines.
+- DOJIN is the coolest boy in school (ask Dojin). He is vain and funny, never evil, and sometimes we like him. The PRINCIPAL is strict and has a secret (as a rock star he is called thunder in the pictures). The AUNTIE is the rice cake lady, she knows everything and is afraid of nothing.
+- Something small at school or in the band goes wrong, bigger and bigger, until the whole town is in it. Then a small, simple, human thing fixes it. Often there is a show."""
+STYLE = """HOW IT SOUNDS:
+- Very short sentences. Simple words. Every sentence is something we can SEE. Always the same tense.
+- The first line starts with exactly "In this town," and says the crazy thing.
+- Every line leads to the next (but hardly ever write the word because). One problem from start to end.
+- The jokes are dry and exact: numbers, small stupid details ("The cactus behind him was a nine.").
+- Something from the beginning comes back at the end, and then the last line gives one more turn, funny or a little scary, that makes people watch again.
+- A crush is only a little pink heart with a funny name in it. No dating, no kissing, nobody is in love in a serious way.
+- Never laugh about being Korean, about how people look, or about a language. The town is the coolest place in the world.
+- No lesson, no moral, no "little did they know", no "but that's not all", no "suddenly".
+- Nobody dies, no blood, no weapons, nothing dangerous to copy, no religion or politics, no holidays, no real people, bands, singers, songs, brands, games or films."""
+NEVER_COPY = "Never use the plot, names or sentences of the examples or of any story, film, game or channel you know. Everything is new."
 
 
-_EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
-
-
-def txt(v, limit: int | None = None) -> str:
-    """Plain, safe text: no emoji (the font can't draw them), no < > (YouTube rejects them), no stray spaces."""
-    t = _EMOJI.sub("", str(v or ""))
-    t = re.sub(r"</?[A-Za-z][^<>]*>", "", t)              # stray HTML tags: drop them
-    t = re.sub(r"\s*>\s*", " over ", t)                  # "Freedom > Money" -> "Freedom over Money"
-    t = re.sub(r"\s*<\s*", " under ", t)
-    t = re.sub(r"[\x00-\x08\x0b-\x1f]", "", t)
-    t = re.sub(r"[ \t]+", " ", t).strip()
-    return t[:limit].strip() if limit else t
-
-
-def hashtag(h) -> str:
-    """'#future of work' -> '#futureofwork' (YouTube hashtags can't hold spaces or symbols)."""
-    core = re.sub(r"[^0-9A-Za-z]", "", str(h or ""))
-    return "#" + core if core and not core.isdigit() else ""
-
-
-def _params(kind: str, p) -> dict:
-    p = p if isinstance(p, dict) else {}
-    out = {}
-    if kind == "crossroads":
-        labels = p.get("labels")
-        if isinstance(labels, str):
-            labels = re.split(r"[,/|]+", labels)
-        labels = [re.sub(r"[^A-Za-z0-9 $%-]", "", str(x)).strip().upper()[:8] for x in (labels or [])]
-        labels = [x for x in labels if x][:2]
-        out["labels"] = labels if len(labels) == 2 else ["NEW", "OLD"]
-    if kind == "calendar":
-        out["tired"] = bool(p.get("tired"))
+def _ask(prompt: str, temperature: float, key: str, light: bool = False) -> dict:
+    out = gemini.ask(prompt, BEST, temperature, light=light)
+    if isinstance(out, list):
+        out = out[0] if len(out) == 1 and isinstance(out[0], dict) and key in out[0] else {key: out}
+    if not isinstance(out, dict) or not out.get(key):
+        raise RuntimeError("Gemini did not answer")
     return out
 
 
-def _clean_scene(s: dict, prev_kind: str | None, vertical: bool = False) -> dict:
-    kind = str(s.get("kind") or "").strip().lower().replace(" ", "_").replace("-", "_")
-    layout = str(s.get("layout") or "split").lower()
-    if layout not in ("split", "top", "center"):
-        layout = "split"
-    if layout == "center" and not vertical:
-        kind = ""
-    elif kind not in SCENES:
-        kind = "thinking" if prev_kind != "thinking" else "lightbulb"
-    cap = txt(re.sub(r"\s+", " ", voices.real_sites(s.get("caption"))))         # the real address, never "dot com"
-    narr = txt(re.sub(r"\s+", " ", voices.real_sites(s.get("narration"))))
-    if not cap:
-        cap = " ".join(narr.split()[:9])
-    if len(cap.split()) > 14:
-        cap = " ".join(cap.split()[:14])
-    ul = txt(s.get("underline"))
-    if ul and ul.lower() not in cap.lower():
-        ul = ""
-    params = _params(kind, s.get("params"))
-    return {"narration": narr, "caption": cap, "underline": ul, "kind": kind, "params": params,
-            "move": bool(s.get("move")), "layout": layout}
+def _clean(x) -> str:
+    x = re.sub(r"\([^)]*\)|\[[^\]]*\]|[*_\"“”]", "", str(x or "")).replace("—", ", ").replace("–", ", ").replace(" ,", ",")
+    x = re.sub(r"\s+", " ", re.sub(r"\b[Ss]uddenly\b,? ?", "", x)).strip()       # never this word: the sentence is fine without it
+    return x[:1].upper() + x[1:]
 
 
-def normalise(script: dict) -> dict:
-    prev = None
-    secs = []
-    for sec in script.get("sections") or []:
-        scenes = []
-        for s in sec.get("scenes") or []:
-            if not isinstance(s, dict) or not str(s.get("narration") or "").strip():
-                continue
-            c = _clean_scene(s, prev)
-            prev = c["kind"]
-            scenes.append(c)
-        if scenes:
-            secs.append({"heading": txt(sec.get("heading"), 60) or "Part", "scenes": scenes})
-    script["sections"] = secs
-    sh = script.get("short") or {}
-    sscenes, prev = [], None
-    for s in sh.get("scenes") or []:
-        if isinstance(s, dict) and str(s.get("narration") or "").strip():
-            c = _clean_scene(s, prev, vertical=True)
-            if not c["kind"]:
-                c["kind"] = "lightbulb"
-            prev = c["kind"]
-            sscenes.append(c)
-    script["short"] = {"title": txt(sh.get("title") or script.get("title", ""), 88), "scenes": sscenes}
-    th = script.get("thumbnail") or {}
-    tk = str(th.get("kind") or "").strip()
-    script["thumbnail"] = {"text": txt(th.get("text") or script.get("title", ""), 40),
-                           "underline": txt(th.get("underline")),
-                           "kind": tk if tk in SCENES else "thinking"}
-    yt = script.get("youtube") or {}
-    script["youtube"] = {"description": txt(voices.real_sites(yt.get("description")), 3500),
-                         "hashtags": [h for h in (hashtag(x) for x in (yt.get("hashtags") or [])) if h][:5],
-                         "tags": [t for t in (txt(x, 60).replace(",", " ") for x in (yt.get("tags") or [])) if t][:45]}
-    script["voice"] = txt(script.get("voice"), 20)
-    script["title"] = txt(voices.real_sites(script.get("title")), 100) or "The Inner Circle Society"
-    return script
+def count(lines: list[str]) -> int:
+    return sum(len(x.split()) for x in lines)
 
 
-def scenes_count(script: dict) -> int:
-    return sum(len(sec["scenes"]) for sec in script["sections"])
+def problems(lines: list[str], goal: int, now: dict | None = None) -> list[str]:
+    bad = []
+    if not lines or not lines[0].startswith("In this town"):
+        bad.append('the first line does not start with "In this town,"')
+    if count(lines) < goal * 0.84:
+        bad.append(f"it is too short: {count(lines)} words, it needs {goal}")
+    if count(lines) > goal * 1.12:
+        bad.append(f"it is too long: {count(lines)} words, it needs {goal}")
+    if long := [x for x in lines if len(x.split()) > 32]:
+        bad.append(f"these lines are too long to say in one breath: {long[:3]}")
+    if re.search(r"\bstep (one|two|three|four|five|six|seven|eight|\d)", " ".join(lines).lower()):
+        bad.append("it talks about the steps of the plan")
+    if len(lines) > 12 and sum("because" in x.lower() for x in lines) > len(lines) * 0.25:
+        bad.append('almost every sentence says "because": show what happens instead')
+    if len(set(lines)) < len(lines):
+        bad.append("a line is said twice")
+    text = " ".join(lines).lower()
+    for w in ("roblox", "blood", "gun", "kill", "drug", "suddenly", "little did"):
+        if re.search(rf"\b{w}", text):
+            bad.append(f'the word "{w}" is not allowed')
+    if now and (m := re.search(season.others(now["name"]), text)):        # OWNER RULE: only the holiday that is around
+        bad.append(f'the word "{m[0]}" is not allowed: it is {now["name"]}, not that holiday')
+    flat = lambda x: re.sub(r"[^a-z' ]", "", x.lower()).split()
+    mine, w = " " + " ".join(flat(" ".join(l["say"] for s in stories.STORIES for l in s["lines"]))) + " ", flat(text)
+    if same := {" ".join(w[i:i + 7]) for i in range(len(w) - 6) if f" {' '.join(w[i:i + 7])} " in mine}:
+        bad.append(f"these words are copied from another story of ours: {sorted(same)[:4]}")
+    if not re.search(r"jiho|mina|taeo|\bbin\b|yuna", text):
+        bad.append("nobody of the band is in it")
+    return bad
 
 
-def words(script: dict) -> int:
-    return sum(len(s["narration"].split()) for sec in script["sections"] for s in sec["scenes"])
+def examples(seed: int, k: int) -> str:
+    return "\n\n".join(f"{s['title']}\n" + "\n".join(l["say"] for l in s["lines"]) for s in stories.like(seed, k))
 
 
-def write(topic: dict, cfg: dict, model: str, vorall_allowed: bool) -> dict:
-    minutes = cfg["schedule"]["minutes"]
-    wpm = 150
-    kinds = "\n".join(f"  - {k}: {v}" for k, v in SCENE_HELP.items())
-    ex = "; ".join(f'"{e["title"]}" ({e["views"]:,} views)' for e in topic.get("popular_examples", [])) or "n/a"
-    use_vorall = vorall_allowed and bool(topic.get("vorall_fit"))
-    prompt = PROMPT.format(voices="; ".join(f"{k} = {v}" for k, v in (cfg.get("voices") or {cfg.get("voice", "am_echo"): "main"}).items()),
-                           plain_rule=plain.RULE, channel=cfg["channel"]["name"], topic=topic["topic"], angle=topic.get("angle", ""),
-                           pillar=topic.get("pillar", ""), question=topic.get("audience_question", ""), examples=ex,
-                           minutes=minutes, words_lo=int(minutes * wpm * 1.0), words_hi=int(minutes * wpm * 1.12),
-                           scenes_lo=int(minutes * 6), scenes_hi=int(minutes * 7.5), kinds=kinds,
-                           vorall_rule=VORALL_YES if use_vorall else VORALL_NO)
-    recent = cfg.get("recent_kinds") or []
-    if recent:                                     # OWNER RULE: different drawings from the last videos
-        prompt += ("\nDRAWINGS USED IN THE LAST 2 VIDEOS - pick OTHER kinds whenever another one also shows what is "
-                   "being said (only reuse one of these when nothing else fits): " + ", ".join(recent))
-    best = None
+def in_steps(seconds: int, done: list[str], seed: int, goal: int, now: dict) -> dict:
+    """When the best model has no free room left, the light one writes: first every step of the story, then a few steps at a time."""
+    n, parts = (9, 3) if seconds < 120 else (16, 4)
+    plan = _ask(f"""{SHOW}
+
+{STYLE}
+
+{NEVER_COPY} These were already told, stay far away from them: {json.dumps(done[-80:] + [s["title"] for s in stories.STORIES], ensure_ascii=False)}
+WHAT IT IS ABOUT, and only this: {now["about"]}. Pick one of these things and make it crazy. Never mention {"any holiday" if now["name"] == season.REGULAR else "another holiday"}, and no season.
+Invent one new crazy thing that happens to the band, and plan the story in exactly {n} steps. Every step is one thing we SEE happen, and it happens BECAUSE of the step before. Everything follows from that one thing, nothing else strange comes in.
+1 = the crazy thing, we see it. 2-4 = how it began, somebody only wanted something small. Then it goes wrong, one funny exact detail each time, bigger and bigger, until the whole town is in it.
+Then somebody finds the way out, with something small we saw in step 1 to 4. {n} = the last turn, one single picture.
+Return JSON: {{"title": "3 to 7 plain words that say the crazy thing, and one emoji", "idea": "one sentence that makes somebody want to watch, without the end", "steps": ["...", ...]}}""", 0.95, "steps")
+    steps = [_clean(x) for x in plan["steps"]][:n]
+    if len(steps) < n - 2:
+        raise RuntimeError("the plan is not complete")
+    lines: list[str] = []
+    for i in range(parts):
+        part = steps[round(i * len(steps) / parts):round((i + 1) * len(steps) / parts)]
+        before, want = count(lines), goal // parts
+        for more in range(3):                                   # it likes to stop too early: then it goes on with the same steps
+            missing = want - (count(lines) - before)
+            if more and missing < want * 0.15:
+                break
+            last = lines.pop() if more and i == parts - 1 else ""      # the end stays the end
+            how = f"{missing - 8} to {missing + 14} words, in {max(3, round(missing / 11))} to {max(5, round(missing / 8))} lines"
+            again = "" if not more else "\nThese steps are already told too fast above. Go on from the last line with MORE about the same steps: what the others do, one more funny thing that goes wrong, a small exact detail."
+            out = _ask(f"""{SHOW}
+
+{STYLE}
+
+THIS IS THE LEVEL WE WANT. Look at how short the sentences are, how each line answers the one before, and how the end works:
+{examples(seed, 3)}
+
+NOW ANOTHER STORY. {NEVER_COPY}
+All of its steps: {' / '.join(f'{j + 1}. {x}' for j, x in enumerate(steps))}
+{('ALREADY WRITTEN:' + chr(10) + chr(10).join(lines)) if lines else 'You write the beginning. The first line starts with "In this town," and says the crazy thing.'}
+WRITE NOW ONLY THIS{', it goes on right after the last line' if lines else ''}: {' THEN: '.join(part)}
+{how}.{again} Whole little sentences. Say who does it. No sentence from above again.
+{'This is the end. The last line is short, and it is the best line of all.' if i == parts - 1 and not more else 'It is not the end yet.' + (f' Later it will end with: {last}' if last else '')}
+Return JSON: {{"lines": ["...", ...]}}""", 0.85, "lines")
+            new = [x for x in (_clean(q.get("say") if isinstance(q, dict) else q) for q in out["lines"]) if x and x not in lines and x != last]
+            end = [last] if last else new[-1:] if i == parts - 1 else []
+            for x in new if last or not end else new[:-1]:             # and never much more than fits into the video
+                if count(lines) - before + count([x]) + count(end) <= want * 1.15:
+                    lines.append(x)
+            lines += end
+    return {"title": plan.get("title"), "idea": plan.get("idea"), "lines": lines}
+
+
+def words(seconds: int, done: list[str], seed: int, now: dict) -> dict:
+    """Everything the narrator says."""
+    goal, many = round((seconds - 3) * WORDS_A_SECOND), 34 if seconds < 120 else 58
+    prompt = f"""{SHOW}
+
+{STYLE}
+
+THIS IS THE LEVEL WE WANT, our own best stories:
+{examples(seed, 3)}
+
+{NEVER_COPY}
+WHAT IT IS ABOUT, and only this: {now["about"]}. Pick one of these things and make it crazy. Never mention {"any holiday" if now["name"] == season.REGULAR else "another holiday"}, and no season.
+Invent something about the band that nobody has ever thought of. These were already told, stay far away from them: {json.dumps(done[-120:] + [s["title"] for s in stories.STORIES], ensure_ascii=False)}
+
+LENGTH: about {goal} words in {many - 4} to {many + 6} lines. A line is what is said over one or two pictures: 3 to 24 words.
+{'' if seconds < 120 else 'There is more time here: two of the others have their own small story that is paid off at the end, and it goes wrong twice.'}
+Return JSON: {{"title": "3 to 7 plain words that say the crazy thing, and one emoji", "idea": "one sentence that makes somebody want to watch, without giving away the end", "lines": ["In this town, ...", ...]}}"""
+    best, found, light = None, {}, False
     for attempt in range(3):
-        out = ask(prompt, model, temperature=0.95)
-        if isinstance(out, list):                  # the 'lite' fallback model sometimes wraps the answer in a list
-            out = next((x for x in out if isinstance(x, dict) and x.get("sections")), None)
-        if not isinstance(out, dict) or not out.get("sections"):
-            continue
-        sc = normalise(out)
-        n = words(sc)
-        print(f"[writer] draft {attempt + 1}: \"{sc['title']}\" - {n} words, "
-              f"{sum(len(s['scenes']) for s in sc['sections'])} scenes, short {len(sc['short']['scenes'])} scenes")
-        if scenes_count(sc) < 25:                      # too thin to be a real 8-10 minute video
-            continue
-        if best is None or abs(n - minutes * wpm) < abs(words(best) - minutes * wpm):
-            best = sc
-        if minutes * wpm * 0.88 <= n <= minutes * wpm * 1.3 and len(sc["short"]["scenes"]) >= 3:
+        out = _ask(prompt, 1.0 if not attempt else 0.8, "lines") if not light else in_steps(seconds, done, seed + attempt, goal, now)
+        if not light and gemini.last_was_lite():
+            light = True
+            out = in_steps(seconds, done, seed, goal, now)
+        lines = [x for x in (_clean(q.get("say") if isinstance(q, dict) else q) for q in out["lines"]) if x]
+        bad = problems(lines, goal, now) + (['the title is about another holiday: this is not allowed'] if re.search(season.others(now["name"]), f"{out.get('title')} {out.get('idea')}".lower()) else [])
+        if best is None or (len(bad), -count(lines)) < (len(best), -count(found["lines"])):
+            best, found = bad, out | {"lines": lines}
+        if not bad:
             break
-    if not best:
-        raise RuntimeError("Gemini did not write a usable script (3 tries)")
-    best["vorall_mention"] = bool(best.get("vorall_mention")) and use_vorall
-    if not use_vorall:                                   # belt and braces: no stray promotion
-        for sec in best["sections"]:
-            sec["scenes"] = [s for s in sec["scenes"] if "vorall" not in s["narration"].lower()]
-        best["sections"] = [sec for sec in best["sections"] if sec["scenes"]]
-    best["topic"] = topic
-    best["words"] = words(best)
-    return best
+        print(f"[writer] try {attempt + 1}: {bad}", flush=True)
+        prompt = prompt.split("\nYOUR LAST TRY")[0] + f"\nYOUR LAST TRY was:\n{chr(10).join(lines)}\nWrite it again, better, and repair this: {'; '.join(bad)}"
+    if any("first line" in b or "not allowed" in b or "band" in b for b in best) or count(found["lines"]) < goal * 0.7:
+        raise RuntimeError(f"the story is not good enough: {best}")
+    return found
 
 
-def make_plain(script: dict, cfg: dict, model: str) -> None:
-    """OWNER RULE (all channels): easy to understand - same quality, simpler words (see engine/plain.py).
-    Rewrites only the lines that read too hard, before the voice is recorded. Never raises."""
-    ch = cfg["channel"]["name"]
-    scenes = [s for sec in script.get("sections", []) for s in sec.get("scenes", [])]
-    plain.simplify(scenes, ask, model, ch, label="main video")
-    short = script.get("short") if isinstance(script.get("short"), dict) else {}
-    if short.get("scenes"):
-        plain.simplify(short["scenes"], ask, model, ch, label="Short")
-    yt = script.get("youtube") if isinstance(script.get("youtube"), dict) else {}
-    if yt.get("description"):
-        yt["description"] = plain.simplify_text(yt["description"], ask, model, ch, label="description")
-    script["words"] = words(script)
+VIEWS = """street = one, two or three people stand and talk; close = one face, very big; band = the whole band on the show stage (do=dance they play, do=stand they stand); fans = from behind the band, we see thousands of people with light sticks (always place=stage);
+crowd = many people; run = everybody runs at us, a thing behind them; thing = somebody next to a thing; huge = a thing bigger than a house, people small in front; many = a place full of things (tmove=float: they fly away); empty = nobody there;
+up = people seen from behind look up at something big, or at somebody who arrives; float = people and things float in the air"""
+TAGS = """tags= is what Jiho sees over the heads: tags=dojin:2% or tags=mina:80%,x1:12% or tags=all:100% (in a crowd) or tags=thing:9% (over the thing). tags=dojin:2>100 counts up while we watch. A heart: tags=taeo:♥_CHICKEN (at most 10 letters, _ is a space). Use tags in every line that talks about a number or a crush, and only then.
+fx=read = everything turns purple, Jiho uses his power (he does ear). fx=party = confetti. fx=dead = the show goes dark and silent."""
+
+
+def pictures(story: dict, now: dict) -> dict:
+    """What we see while each line is said, in the same short writing as in scripts/."""
+    lines, example = story["lines"], next(s for s in stories.STORIES if s["lines"])
+    rows = [x for x in open(stories.path("scripts", example["file"] + ".txt"), encoding="utf-8").read().split("\n") if " | " in x]
+    over = season.ONLY_CHRISTMAS
+    prompt = f"""You choose the pictures for a fast animated film. The words are finished:
+{chr(10).join(f'{i + 1}. {x}' for i, x in enumerate(lines))}
+
+THE STUDIO CAN SHOW ONLY THIS.
+VIEWS: {VIEWS}
+{TAGS}
+PEOPLE: {', '.join(x for x in director.CAST if x not in over)}, and x1 to x9 for anybody else in the town. Write name:does:face.
+DOES: {', '.join(director.DOES)}
+FACES: {', '.join(director.FACES)}
+thing= one of {', '.join(x for x in director.THINGS if x not in over)}. It can have a face (tface= calm, happy, star, flat, huge, dizzy, evil, dot, shut) and move (tmove= {', '.join(director.MOVES)}). count= how many, in the view many.
+Also: place= {', '.join(director.PLACES)} (stays until you change it); time= {', '.join(director.TIMES)} (stays until you change it); feel= {', '.join(director.FEELS)}; fx= {', '.join(director.FX)}.
+word= the word in the line where the second picture comes, exactly as it is written.
+
+THIS IS HOW ANOTHER FILM WAS DONE (what is said | first picture ; second picture):
+{chr(10).join(rows)}
+
+RULES:
+- The picture shows exactly what the line says at that moment. If the line names somebody, he is in it. Take the thing that is closest to the words, never a random one. 
+- One or two pictures for a line. Never the same view twice in a row. Big, close, from below, crowded, empty: always different.
+- The first picture is the strongest one. The last picture stays in your head.
+Return JSON: {{"thumb": "the WEIRDEST character on the screen in this story, one big face: thing=... tface=... (a thing with a face), or a person: dojin:hips:smug", "shots": ["the pictures of line 1", "the pictures of line 2", ... exactly {len(lines)} of them]}}"""
+    for attempt in range(3):
+        out = _ask(prompt, 0.7, "shots", True)
+        got = [str(q).split(" | ")[-1] for q in out["shots"]] if isinstance(out["shots"], list) else []
+        if abs(len(got) - len(lines)) <= 1:
+            break
+        print(f"[writer] {len(got)} pictures for {len(lines)} lines, asking again", flush=True)
+    else:
+        raise RuntimeError("the pictures do not fit the words")
+    got += [""] * (len(lines) - len(got))
+    seen = [[stories.shot(x) for x in g.split(";") if x.strip()] for g in got]
+    thumb = stories.shot("poster " + re.sub(r"[^a-z0-9:= ]", "", str(out.get("thumb") or "").lower()))
+    thumb = thumb if thumb.get("thing") in director.THINGS or thumb.get("who") and thumb["who"][0].split(":")[0] in director.CAST else None
+    for s in [q for g in seen for q in g] + [thumb or {}]:           # nothing of Christmas in the pictures when it is over
+        if s.get("thing") in over:
+            del s["thing"]
+        if s.get("who"):
+            s["who"] = [":".join(["x2", *w.split(":")[1:]]) if w.split(":")[0] in over else w for w in s["who"]]
+    if thumb and not thumb.get("thing") and not thumb.get("who"):
+        thumb = None
+    return story | {"thumb": thumb, "cast": {}, "lines": [{"say": x, "shots": seen[i]} for i, x in enumerate(lines)]}
+
+
+def title(text: str) -> str:
+    """OWNER RULE: short, it only describes the video, one emoji."""
+    text = re.sub(r"[\"“”#.]", "", str(text or "")).strip()
+    emoji = "".join(re.findall(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\u231A-\u23FF]", text))[:1] or "🎤"
+    plain = whole(" ".join(re.sub(r"[^\w\s',?!:-]", "", text).split()[:7]))
+    return f"{plain} {emoji}"
+
+
+def whole(plain: str) -> str:
+    """A title never stops in the middle: "The Countdown Stop at" becomes "The Countdown Stop"."""
+    w = plain.split()
+    while len(w) > 3 and w[-1].lower().strip(",:-") in ("a", "an", "the", "at", "of", "to", "in", "on", "with", "and", "for", "from", "his", "her", "my", "our", "is", "by", "or", "but", "into"):
+        w.pop()
+    return " ".join(w)
+
+
+def write(seconds: int, done: list[str], seed: int, now: dict) -> dict:
+    """One finished story. RuntimeError when Gemini has no room or the result is not good enough: the next run tries again."""
+    now = season.fresh(now, seed)
+    text = words(seconds, done, seed, now)
+    return pictures({"title": title(text.get("title")), "idea": _clean(text.get("idea")), "lines": text["lines"], "seconds": seconds}, now)
