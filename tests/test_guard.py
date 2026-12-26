@@ -61,3 +61,11 @@ def test_never_too_many_uploads(monkeypatch):
     assert guard.room(y)
     y.n = 40
     assert not guard.room(y)
+
+
+def test_only_a_little_heart():
+    """OWNER RULE for this channel: an innocent crush is a little heart. No dating, no kissing."""
+    guard.words("Taeo has a crush on fried chicken.")
+    for bad in ("She is his girlfriend", "They make out"):
+        with pytest.raises(guard.Stop):
+            guard.words(bad)
