@@ -8,7 +8,7 @@ post_times:            # New York time
   short: ["07:00", "13:00", "16:00", "18:00", "20:00"]
 
 posting:
-  active: false            # turned on when Jimmy says: make it live
+  active: true             # Jimmy said: yes, turn it on (Dec 25, 2026)
   from: 2026-12-26         # the first day
   hours_ahead: 30          # how early the videos are made
   at_once: 3               # videos GitHub makes at the same time
