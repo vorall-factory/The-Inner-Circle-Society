@@ -209,3 +209,7 @@ def test_the_thumbnail_is_about_its_story():
 def test_what_jiho_sees_is_checked():
     s = lambda t: director.shot({"view": "crowd", "tags": t}, {"cast": {}}, 0).get("tags")
     assert s("dojin:2%,x1:40%") == "dojin:2%,x1:40%" and s("taeo:♥ CHICKEN") == "taeo:♥_CHICKEN" and s("nobody:2%") is None and s("all:100%") == "all:100%"
+    q = director.shot({"view": "close", "who": ["jiho:ear"], "tags": "dojin:0%"}, {"cast": {}}, 0)
+    assert q["who"][0].startswith("dojin")
+    q = director.shot({"view": "close", "who": ["jiho:ear"], "tags": "thing:99%", "thing": "shoe"}, {"cast": {}}, 0)
+    assert q["view"] == "thing" and q["thing"] == "shoe"

@@ -60,6 +60,12 @@ def shot(asked: dict, story: dict, line: int) -> dict:
             s[key] = min(asked[key], 60)
     if marks := [m for m in re.findall(r"([a-z0-9]+):([^,]+)", str(asked.get("tags") or "").replace(" ", "_")) if m[0] in CAST + ("all", "thing") or re.fullmatch(r"x\d", m[0])]:
         s["tags"] = ",".join(f"{a}:{b[:14]}" for a, b in marks[:4])
+        there = {w.split(":")[0] for w in s["who"]}
+        if s["view"] == "close" and marks[0][0] not in there | {"all"}:            # the number belongs to somebody: that is the one we see
+            if marks[0][0] != "thing":
+                s["who"] = [f"{marks[0][0]}:hips:{'smug' if marks[0][0] == 'dojin' else 'calm'}"]
+            elif s.get("thing"):
+                s["view"], s["who"] = "thing", []
     for key in ("led", "sfx", "say", "grows", "word"):
         if asked.get(key):
             s[key] = str(asked[key])
