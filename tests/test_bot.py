@@ -144,14 +144,14 @@ def test_bad_pictures_are_repaired():
 
 
 def test_the_words_are_checked():
-    good = ["In this town, nobody whispers."] + [f"Jiho walks past house number {i}." for i in range(40)]
+    good = ["In this town, nobody whispers."] + [f"{('Jiho', 'Mina', 'Taeo')[i % 3]} walks past house number {i}." for i in range(40)]
     assert not writer.problems(good, writer.count(good))
     assert writer.problems(["Once upon a time."], 300) and writer.problems(good + ["The gun is here."], 240)
     assert writer.title('"The Big. Quiet" thing') == "The Big Quiet thing 🎤"
 
 
 def test_its_own_story_from_start_to_end(monkeypatch):
-    said = ["In this town, nobody whispers."] + [f"Jiho walks past house number {i}." for i in range(48)]
+    said = ["In this town, nobody whispers."] + [f"{('Jiho', 'Mina', 'Taeo')[i % 3]} walks past house number {i}." for i in range(48)]
     monkeypatch.setattr(writer.gemini, "ask", lambda prompt, *a, **k: {"shots": ["street mina:talk ; close jiho:cry:sob word=house"] * 49, "thumb": "mina:up:scream"} if "THE STUDIO CAN SHOW" in prompt else {"title": "A Rule 🎄", "idea": "x", "lines": said})
     monkeypatch.setattr(writer.gemini, "last_was_lite", lambda: False)
     one = REAL(95, [], 5, season.of(dt.date(2026, 12, 25)))
@@ -222,3 +222,12 @@ def test_the_stories_are_different():
         assert x["kind"] != y["kind"] and x["star"] != y["star"] and x["where"] != y["where"]
     assert len({json.dumps(x) for x in a[:200]}) == 200
     assert "Taeo" in season.fresh(season.of(dt.date(2027, 1, 1)), 0)["about"] or season.mix(0)["star"] != "Taeo"
+
+
+def test_the_band_is_the_foundation_of_every_story():
+    """OWNER RULE: whatever happens, it is always K-Blox."""
+    alone = ["In this town, Dojin buys a hat."] + [f"The principal counts to number {i}." for i in range(40)]
+    assert any("K-Blox" in b for b in writer.problems(alone, writer.count(alone)))
+    for s in stories.STORIES:
+        said = " ".join(l["say"] for l in s["lines"]).lower()
+        assert sum(n in said for n in ("jiho", "mina", "taeo", "bin", "yuna")) >= 3, s["title"]

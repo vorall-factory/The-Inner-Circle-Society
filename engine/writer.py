@@ -14,6 +14,7 @@ SHOW = """YOU WRITE FOR "K-BLOX TOWN": crazy, silly stories on YouTube Shorts fo
 - The band is called K-Blox. All five go to the same high school.
 - JIHO sings. He is cool and a little too curious. When he touches his ear he sees a number over everybody's head: how cool they are, in percent. Sometimes he sees a small pink heart instead, with the name of who (or what food) that person likes.
 - The numbers are always a surprise: the loud cool people have a two, the shy ones and the odd ones are very high, the rice cake lady is a thousand, and things and animals have numbers too.
+- K-BLOX IS THE FOUNDATION OF EVERY STORY: the band, their friendship, music, singing and dancing, their school and their Korean town are always in it, and the band is always part of the problem and of the solution, also when somebody else is the main person.
 - EVERY STORY IS COMPLETELY DIFFERENT from the ones before: another problem, another main person, another place, another ending. Never again a story where Dojin laughs at the band and then turns out to have a low number: that one is told.
 - MINA dances, she is the leader and always right. TAEO raps and is always eating. BIN plays the drums and sleeps everywhere, also standing up. YUNA is the youngest and writes the songs, and she builds strange machines.
 - DOJIN is the coolest boy in school (ask Dojin). He is vain and funny, never evil, and sometimes we like him. The PRINCIPAL is strict and has a secret (as a rock star he is called thunder in the pictures). The AUNTIE is the rice cake lady, she knows everything and is afraid of nothing.
@@ -77,8 +78,8 @@ def problems(lines: list[str], goal: int, now: dict | None = None) -> list[str]:
     mine, w = " " + " ".join(flat(" ".join(l["say"] for s in stories.STORIES for l in s["lines"]))) + " ", flat(text)
     if same := {" ".join(w[i:i + 7]) for i in range(len(w) - 6) if f" {' '.join(w[i:i + 7])} " in mine}:
         bad.append(f"these words are copied from another story of ours: {sorted(same)[:4]}")
-    if not re.search(r"jiho|mina|taeo|\bbin\b|yuna", text):
-        bad.append("nobody of the band is in it")
+    if sum(bool(re.search(rf"\b{n}\b", text)) for n in ("jiho", "mina", "taeo", "bin", "yuna")) < (3 if len(lines) > 12 else 1):       # OWNER RULE: K-Blox is the foundation of every story
+        bad.append("K-Blox, the band, is not in it enough: at least three of Jiho, Mina, Taeo, Bin and Yuna do something in the story")
     if len(lines) > 12 and (now or {}).get("sees") in ("big", "heart") and not re.search(r"percent|\bnumber|\bheart|\b(zero|hundred|thousand)\b", text):
         bad.append("nobody sees what Jiho sees: a surprising number or a heart over a head is missing")
     return bad
@@ -169,7 +170,7 @@ Return JSON: {{"title": "3 to 7 plain words that say the crazy thing, and one em
             break
         print(f"[writer] try {attempt + 1}: {bad}", flush=True)
         prompt = prompt.split("\nYOUR LAST TRY")[0] + f"\nYOUR LAST TRY was:\n{chr(10).join(lines)}\nWrite it again, better, and repair this: {'; '.join(bad)}"
-    if any("first line" in b or "not allowed" in b or "band" in b for b in best) or count(found["lines"]) < goal * 0.7:
+    if any("first line" in b or "not allowed" in b or "the band" in b and count(found["lines"]) and not re.search(r"jiho|mina|taeo|yuna", " ".join(found["lines"]).lower()) for b in best) or count(found["lines"]) < goal * 0.7:
         raise RuntimeError(f"the story is not good enough: {best}")
     return found
 
