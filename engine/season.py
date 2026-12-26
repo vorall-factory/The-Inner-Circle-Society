@@ -16,6 +16,20 @@ the day all numbers were upside down; everybody can see Jiho's number, only he c
 TOPICS = " ".join(TOPICS.split()).split("; ")
 
 
+# OWNER RULE (Jimmy, Dec 25, 2026): "the stories have to be different, so it won't get boring". Every story gets another kind, another main person, another place
+# and another use of what Jiho sees. The lists have different lengths, so the same mix comes back only after many weeks.
+KINDS = ("something small grows until it is as big as the town", "a mystery: who did it? The answer is somebody nobody thought of", "a contest that gets completely out of hand", "a strange new person or animal comes to school",
+         "an invention that works much too well", "a secret that everybody finds out", "a funny scary night", "a trip through the town that goes wrong at every stop", "a big mix-up: two people, two bags or two songs are switched",
+         "one stupid rule that everybody has to follow for a day", "a rescue: something is stuck and more and more people get stuck with it")
+STARS = ("Taeo", "Yuna", "Dojin", "Mina", "Jiho", "the principal", "Bin", "the rice cake lady")
+WHERE = ("at school", "on the street with the shops", "at a big show", "in the hallway, and then all over town", "in the classroom at night", "on the hill with the tower, and on the street")
+SEES = ("big", "small", "heart", "none", "small", "big", "none")
+
+
+def mix(seed: int) -> dict:
+    return {"kind": KINDS[seed % 11], "star": STARS[(seed * 3 + 1) % 8], "where": WHERE[(seed * 5 + 2) % 6], "sees": SEES[seed % 7]}
+
+
 def others(name: str) -> str:
     """Words that never come up."""
     return HOLIDAYS
@@ -27,4 +41,7 @@ def of(day: dt.date) -> dict:
 
 def fresh(now: dict, seed: int) -> dict:
     """Every story starts from other ideas."""
-    return now | {"about": "a normal day of the band, at school, on the street of their Korean town or at a show, and one silly, crazy thing. Ideas to start from (take one, or invent something just as silly): " + "; ".join(random.Random(seed).sample(TOPICS, 6))}
+    m = mix(seed)
+    sees = {"big": "Jiho touches his ear, and a surprising number over a head is important in this story.", "small": "What Jiho sees is only one short joke in this story, not what it is about.",
+            "heart": "Jiho sees a small pink heart with a very funny name or food in it, and it causes trouble.", "none": "Nobody looks at numbers or hearts in this story, it is about something completely different."}[m["sees"]]
+    return now | {"sees": m["sees"], "about": f"THE KIND OF STORY: {m['kind']}. THE MAIN PERSON: {m['star']}. WHERE: {m['where']}. {sees} It is " + "a normal day of the band, at school, on the street of their Korean town or at a show, and one silly, crazy thing. Ideas to start from (take one, or invent something just as silly): " + "; ".join(random.Random(seed).sample(TOPICS, 6))}

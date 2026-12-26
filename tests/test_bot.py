@@ -213,3 +213,12 @@ def test_what_jiho_sees_is_checked():
     assert q["who"][0].startswith("dojin")
     q = director.shot({"view": "close", "who": ["jiho:ear"], "tags": "thing:99%", "thing": "shoe"}, {"cast": {}}, 0)
     assert q["view"] == "thing" and q["thing"] == "shoe"
+
+
+def test_the_stories_are_different():
+    """OWNER RULE: the stories have to be different, so it won't get boring."""
+    a = [season.mix(i) for i in range(400)]
+    for x, y in zip(a, a[1:]):
+        assert x["kind"] != y["kind"] and x["star"] != y["star"] and x["where"] != y["where"]
+    assert len({json.dumps(x) for x in a[:200]}) == 200
+    assert "Taeo" in season.fresh(season.of(dt.date(2027, 1, 1)), 0)["about"] or season.mix(0)["star"] != "Taeo"

@@ -14,7 +14,7 @@ SHOW = """YOU WRITE FOR "K-BLOX TOWN": crazy, silly stories on YouTube Shorts fo
 - The band is called K-Blox. All five go to the same high school.
 - JIHO sings. He is cool and a little too curious. When he touches his ear he sees a number over everybody's head: how cool they are, in percent. Sometimes he sees a small pink heart instead, with the name of who (or what food) that person likes.
 - The numbers are always a surprise: the loud cool people have a two, the shy ones and the odd ones are very high, the rice cake lady is a thousand, and things and animals have numbers too.
-- JIHO IS THE HERO OF EVERY STORY. In every story he touches his ear at least twice: early, and a number or a heart nobody expected starts the trouble or makes it worse; and near the end, when a number has changed. Say the numbers as words ("Two percent.").
+- EVERY STORY IS COMPLETELY DIFFERENT from the ones before: another problem, another main person, another place, another ending. Never again a story where Dojin laughs at the band and then turns out to have a low number: that one is told.
 - MINA dances, she is the leader and always right. TAEO raps and is always eating. BIN plays the drums and sleeps everywhere, also standing up. YUNA is the youngest and writes the songs, and she builds strange machines.
 - DOJIN is the coolest boy in school (ask Dojin). He is vain and funny, never evil, and sometimes we like him. The PRINCIPAL is strict and has a secret (as a rock star he is called thunder in the pictures). The AUNTIE is the rice cake lady, she knows everything and is afraid of nothing.
 - Something small at school or in the band goes wrong, bigger and bigger, until the whole town is in it. Then a small, simple, human thing fixes it. Often there is a show."""
@@ -79,8 +79,8 @@ def problems(lines: list[str], goal: int, now: dict | None = None) -> list[str]:
         bad.append(f"these words are copied from another story of ours: {sorted(same)[:4]}")
     if not re.search(r"jiho|mina|taeo|\bbin\b|yuna", text):
         bad.append("nobody of the band is in it")
-    if len(lines) > 12 and (text.count("jiho") < 2 or not re.search(r"percent|\bnumber|\bheart|\b(zero|hundred|thousand)\b", text)):       # OWNER RULE: this is what the channel is about
-        bad.append("Jiho does not look at anybody: he has to touch his ear and see a surprising number (or a heart) over a head, at least twice")
+    if len(lines) > 12 and (now or {}).get("sees") in ("big", "heart") and not re.search(r"percent|\bnumber|\bheart|\b(zero|hundred|thousand)\b", text):
+        bad.append("nobody sees what Jiho sees: a surprising number or a heart over a head is missing")
     return bad
 
 
