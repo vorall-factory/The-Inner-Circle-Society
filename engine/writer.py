@@ -14,6 +14,7 @@ SHOW = """YOU WRITE FOR "K-BLOX TOWN": crazy, silly stories on YouTube Shorts fo
 - The band is called K-Blox. All five go to the same high school.
 - JIHO sings. He is cool and a little too curious. When he touches his ear he sees a number over everybody's head: how cool they are, in percent. Sometimes he sees a small pink heart instead, with the name of who (or what food) that person likes.
 - The numbers are always a surprise: the loud cool people have a two, the shy ones and the odd ones are very high, the rice cake lady is a thousand, and things and animals have numbers too.
+- JIHO IS THE HERO OF EVERY STORY. In every story he touches his ear at least twice: early, and a number or a heart nobody expected starts the trouble or makes it worse; and near the end, when a number has changed. Say the numbers as words ("Two percent.").
 - MINA dances, she is the leader and always right. TAEO raps and is always eating. BIN plays the drums and sleeps everywhere, also standing up. YUNA is the youngest and writes the songs, and she builds strange machines.
 - DOJIN is the coolest boy in school (ask Dojin). He is vain and funny, never evil, and sometimes we like him. The PRINCIPAL is strict and has a secret (as a rock star he is called thunder in the pictures). The AUNTIE is the rice cake lady, she knows everything and is afraid of nothing.
 - Something small at school or in the band goes wrong, bigger and bigger, until the whole town is in it. Then a small, simple, human thing fixes it. Often there is a show."""
@@ -21,6 +22,7 @@ STYLE = """HOW IT SOUNDS:
 - Very short sentences. Simple words. Every sentence is something we can SEE. Always the same tense.
 - The first line starts with exactly "In this town," and says the crazy thing.
 - Every line leads to the next (but hardly ever write the word because). One problem from start to end.
+- People talk, in short sentences ("What are you looking at? said Dojin. Nothing, said Jiho."). Every person who comes in wants something. No descriptions that do not matter.
 - The jokes are dry and exact: numbers, small stupid details ("The cactus behind him was a nine.").
 - Something from the beginning comes back at the end, and then the last line gives one more turn, funny or a little scary, that makes people watch again.
 - A crush is only a little pink heart with a funny name in it. No dating, no kissing, nobody is in love in a serious way.
@@ -77,6 +79,8 @@ def problems(lines: list[str], goal: int, now: dict | None = None) -> list[str]:
         bad.append(f"these words are copied from another story of ours: {sorted(same)[:4]}")
     if not re.search(r"jiho|mina|taeo|\bbin\b|yuna", text):
         bad.append("nobody of the band is in it")
+    if len(lines) > 12 and (text.count("jiho") < 2 or not re.search(r"percent|\bnumber|\bheart|\b(zero|hundred|thousand)\b", text)):       # OWNER RULE: this is what the channel is about
+        bad.append("Jiho does not look at anybody: he has to touch his ear and see a surprising number (or a heart) over a head, at least twice")
     return bad
 
 
@@ -93,7 +97,7 @@ def in_steps(seconds: int, done: list[str], seed: int, goal: int, now: dict) -> 
 
 {NEVER_COPY} These were already told, stay far away from them: {json.dumps(done[-80:] + [s["title"] for s in stories.STORIES], ensure_ascii=False)}
 WHAT IT IS ABOUT, and only this: {now["about"]}. Pick one of these things and make it crazy. Never mention {"any holiday" if now["name"] == season.REGULAR else "another holiday"}, and no season.
-Invent one new crazy thing that happens to the band, and plan the story in exactly {n} steps. Every step is one thing we SEE happen, and it happens BECAUSE of the step before. Everything follows from that one thing, nothing else strange comes in.
+Invent one new crazy thing that happens to Jiho and the band, and plan the story in exactly {n} steps. Every step is one thing we SEE happen, and it happens BECAUSE of the step before. Everything follows from that one thing, nothing else strange comes in.
 1 = the crazy thing, we see it. 2-4 = how it began, somebody only wanted something small. Then it goes wrong, one funny exact detail each time, bigger and bigger, until the whole town is in it.
 Then somebody finds the way out, with something small we saw in step 1 to 4. {n} = the last turn, one single picture.
 Return JSON: {{"title": "3 to 7 plain words that say the crazy thing, and one emoji", "idea": "one sentence that makes somebody want to watch, without the end", "steps": ["...", ...]}}""", 0.95, "steps")
@@ -199,6 +203,8 @@ THIS IS HOW ANOTHER FILM WAS DONE (what is said | first picture ; second picture
 {chr(10).join(rows)}
 
 RULES:
+- Every line with a number, a percent or a heart has tags= on the right person. Right before it, Jiho does ear, with fx=read.
+- time= is day, unless the story says it is evening or night. Only the listed things exist: is it not on the list, show the person who talks about it.
 - The picture shows exactly what the line says at that moment. If the line names somebody, he is in it. Take the thing that is closest to the words, never a random one. 
 - One or two pictures for a line. Never the same view twice in a row. Big, close, from below, crowded, empty: always different.
 - The first picture is the strongest one. The last picture stays in your head.

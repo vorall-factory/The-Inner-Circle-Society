@@ -41,6 +41,8 @@ def _who(asked, cast: dict) -> list[str]:
 
 def shot(asked: dict, story: dict, line: int) -> dict:
     s: dict = {"on": line, "view": pick(asked.get("view"), VIEWS, "street"), "who": _who(asked.get("who"), story["cast"])}
+    if s["view"] == "close" and not s["who"] and asked.get("thing"):        # a face that belongs to a thing
+        s["view"] = "thing"
     s["place"] = pick(asked.get("place"), PLACES, "street")
     if s["view"] in ("band", "fans"):
         s["place"] = "stage"
