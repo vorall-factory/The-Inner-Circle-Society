@@ -48,6 +48,8 @@ def shot(asked: dict, story: dict, line: int) -> dict:
         s["place"] = "stage"
     if not s["who"] and s["view"] not in ("empty", "band", "fans", "huge", "many", "thing", "crowd", "run", "float") and not (s["view"] == "poster" and asked.get("thing")):
         s["who"] = ["jiho:stand"]
+    if asked.get("thing"):
+        asked = asked | {"thing": SAME.get(str(asked["thing"]).lower(), asked["thing"])}
     if thing := pick(asked.get("thing"), THINGS, story.get("thing", "") if s["view"] in NEEDS else ""):
         s["thing"] = thing
     elif s["view"] in NEEDS:
@@ -66,6 +68,8 @@ def shot(asked: dict, story: dict, line: int) -> dict:
                 s["who"] = [f"{marks[0][0]}:hips:{'smug' if marks[0][0] == 'dojin' else 'calm'}"]
             elif s.get("thing"):
                 s["view"], s["who"] = "thing", []
+    if s["place"] in ("class", "hall") and s.get("tsize"):                       # it has to fit into the room
+        s["tsize"] = min(s["tsize"], 1.6)
     for key in ("led", "sfx", "say", "grows", "word"):
         if asked.get(key):
             s[key] = str(asked[key])
@@ -112,6 +116,54 @@ def cover(story: dict) -> dict:
     return base | {"who": [jiho, f"{name}:{('hips:smug', 'cheer:star', 'hands:power')[n % 3]}"], "tags": f"{name}:{number}"}
 
 
+SAME = {"octopus": "squid", "drum": "crate", "drums": "crate", "speaker": "boombox", "radio": "boombox", "sneaker": "shoe", "sneakers": "shoe", "shoes": "shoe", "microphone": "mic", "guitar": "mic", "soup": "cauldron", "box": "crate", "computer": "tv", "machine": "robot",
+        "bird": "pigeon", "rabbit": "bunny", "mouse": "hamster", "rice": "cookie", "dumpling": "potato", "noodles": "cauldron", "backpack": "crate", "camera": "phone", "soda": "vending", "chips": "vending"}
+GANG = ("jiho", "mina", "taeo", "yuna", "bin")
+REACT = ("hands:shock", "point:grin", "panic:scream", "cheer:star", "shrug:scared", "hips:mad", "think:think", "jump:grin")
+
+
+def lively(shots: list[dict], seed: int) -> list[dict]:
+    """OWNER RULE: it must not get boring. Never the same picture twice in a row, no thing all alone, always somebody of the band who reacts.
+    Only for stories the bot wrote itself: the ones written by hand are finished."""
+    look = lambda q: (q["view"], tuple(w.split(":")[0] for w in q["who"]), q.get("thing"))
+    before, alone, recent, seen = None, 0, [], {}
+    for k, s in enumerate(shots):
+        r = seed * 7 + k * 3
+        named = [w.split(":")[0] for w in s["who"]]
+        fan = next((g for g in GANG[r % 5:] + GANG[:r % 5] if g not in named and g not in recent[-2:]), GANG[r % 5])
+        extra = f"{fan}:{REACT[(r + k) % 8]}"
+        if s["who"] in ([], ["jiho:stand"]) and s["view"] in ("street", "close", "up"):      # nobody was asked for: not always the same one, and he does something
+            s["who"] = [extra]
+        if s["view"] == "thing" and not s.get("tags"):
+            s["tface"] = s.get("tface") if s.get("tface") not in (None, "flat", "calm") else ("happy", "evil", "star", "dizzy", "huge")[(r // 3) % 5]
+            s["tsize"] = max(float(s.get("tsize") or 0), 1.3)
+            if not s["who"]:
+                s["who"] = [extra]
+        one = (s["view"], s.get("thing") or (named[0] if named else ""))
+        seen[one] = seen.get(one, 0) + 1
+        if before and look(s) == look(before) or s["view"] == "thing" and seen[one] % 2 == 0 or s["view"] == "close" and seen[one] % 3 == 0:
+            if s.get("tags"):
+                pass
+            elif s.get("thing"):                                               # the same thing again: now big, or many, or it comes after them
+                alone += 1
+                s["view"] = ("huge", "many", "run", "float", "up")[(alone + seed) % 5] if s["place"] == "street" else ("many", "float", "crowd")[(alone + seed) % 3]
+                s.pop("tsize", None)
+                s["tmove"] = ("dance", "bounce", "chase", "float", "shake")[(alone + r) % 5]
+                s.pop("count", None)
+            elif s["view"] == "close":                                         # the same face again: now with somebody next to it
+                s["view"], s["who"] = "street", [(s["who"][0] + ":calm").rsplit(":", 1)[0] if s["who"][0].count(":") > 1 else s["who"][0], extra]
+            elif s["view"] == "street":
+                s["view"], s["who"] = ("close", [extra]) if len(named) > 1 else ("crowd", s["who"])
+            else:
+                s["view"], s["who"] = "close", [extra]
+            if before and look(s) == look(before):
+                s["view"], s["who"] = "close", [extra]
+                s.pop("thing", None)
+        recent.append(s["who"][0].split(":")[0] if s["who"] else "")
+        before = s
+    return shots
+
+
 def build(story: dict, lines: list[dict]) -> dict:
     """The film: one picture after another. lines = the recorded voice with its times."""
     story = story | {"cast": story.get("cast") or {}}
@@ -137,4 +189,6 @@ def build(story: dict, lines: list[dict]) -> dict:
                 s["at"] = round(at - l["start"], 3)
             time = s.setdefault("time", time)
             shots.append(s)
+    if not story.get("file"):
+        shots = lively(shots, int(story.get("n") or 1))
     return {"cast": story["cast"], "seed": story.get("n", 1), "shots": shots}

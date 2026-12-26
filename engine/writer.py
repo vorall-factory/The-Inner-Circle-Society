@@ -1,6 +1,7 @@
 """Writes a new story of K-Blox Town with Gemini: first every word, then the pictures. The stories in scripts/ are always the example."""
 from __future__ import annotations
 
+import difflib
 import json
 import re
 
@@ -39,6 +40,15 @@ def _ask(prompt: str, temperature: float, key: str, light: bool = False) -> dict
         out = out[0] if len(out) == 1 and isinstance(out[0], dict) and key in out[0] else {key: out}
     if not isinstance(out, dict) or not out.get(key):
         raise RuntimeError("Gemini did not answer")
+    return out
+
+
+def fresh_lines(lines: list[str]) -> list[str]:
+    """No sentence twice, also not almost the same one."""
+    plain, out = lambda x: re.sub(r"[^a-z ]", "", re.sub(r"^(and|then|so|but|now),? ", "", x.lower())), []
+    for x in lines:
+        if not any(difflib.SequenceMatcher(None, plain(x), plain(y)).ratio() > 0.82 for y in out if len(x.split()) > 4):
+            out.append(x)
     return out
 
 
@@ -163,6 +173,7 @@ Return JSON: {{"title": "3 to 7 plain words that say the crazy thing, and one em
             light = True
             out = in_steps(seconds, done, seed, goal, now)
         lines = [x for x in (_clean(q.get("say") if isinstance(q, dict) else q) for q in out["lines"]) if x]
+        lines = fresh_lines(lines)
         bad = problems(lines, goal, now) + (['the title is about another holiday: this is not allowed'] if re.search(season.others(now["name"]), f"{out.get('title')} {out.get('idea')}".lower()) else [])
         if best is None or (len(bad), -count(lines)) < (len(best), -count(found["lines"])):
             best, found = bad, out | {"lines": lines}
@@ -207,7 +218,8 @@ RULES:
 - Every line with a number, a percent or a heart has tags= on the right person. Right before it, Jiho does ear, with fx=read.
 - time= is day, unless the story says it is evening or night. Only the listed things exist: is it not on the list, show the person who talks about it.
 - The picture shows exactly what the line says at that moment. If the line names somebody, he is in it. Take the thing that is closest to the words, never a random one. 
-- One or two pictures for a line. Never the same view twice in a row. Big, close, from below, crowded, empty: always different.
+- One or two pictures for a line. Never the same view twice in a row, and never the same person or thing alone in two pictures one after the other: show who reacts, how big it is now, how many there are, what the band does.
+- Everybody does something (dance, run, panic, point, fall, cheer, bad = a terrible dance), hardly ever stand. Big, close, from below, crowded, empty: always different.
 - The first picture is the strongest one. The last picture stays in your head.
 Return JSON: {{"thumb": "the WEIRDEST character on the screen in this story, one big face: thing=... tface=... (a thing with a face), or a person: dojin:hips:smug", "shots": ["the pictures of line 1", "the pictures of line 2", ... exactly {len(lines)} of them]}}"""
     for attempt in range(3):
